@@ -33,6 +33,11 @@
 `esc`, `phoneDigits/phoneHref/waHref`, `getWalkin/walkinSit/walkinLeave/cleanupWalkins`, `getAssign/isAssignCompleted/completeAssign/setWaiter/transferWaiter/renderWaiters/addWaiter/renameWaiter/removeWaiter`,
 `bStatus`, `tStatusFor`, `renderMap`, `setEditMode/snapTable/attachTableBehavior`, `applyPlanZoom/setZoom/keepCenterOnResize`, `renderBookings/renderExpired`, `attachSwipe/closeOpenSwipe`, `toggleSeated/deleteBooking/quickCancelBooking`, `openMoveTable/moveTableTo`, `openTableDetail`, `saveForm`, `showToast`, `checkNotifications/toggleNotifications/sendNotification`, `applyTheme/initTheme`, `registerSW/doInstall`, `renderAll/saveData/archiveExpired`.
 
+## Публикация (GitHub Pages)
+- Репозиторий: `https://github.com/AcomoCode/hmelburg` (ветка `main`, корень), сайт: `https://acomocode.github.io/hmelburg/`.
+- Pages включён (source: `main` / `/`), HTTPS принудительный. Обновление: закоммитить и запушить в `main` — Pages пересоберётся сам (~1 мин).
+- Web Push сервера пока нет: на GitHub Pages работают только локальные уведомления, пока приложение открыто/в фоне (нужен отдельный бесплатный воркер с VAPID, например Cloudflare Workers).
+
 ## Правила
 - Не ломать существующую вёрстку/поведение; правки точечные.
 - После изменений проверять: нет пересечений столов, нет ошибок в консоли, 50 столов на схеме, работают 4 вкладки, тема.
