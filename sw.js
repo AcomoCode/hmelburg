@@ -58,18 +58,19 @@ self.addEventListener('fetch', function (event) {
 /* Клик по уведомлению: сфокусировать открытое приложение или открыть его заново */
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || './index.html';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
         if ('focus' in c) return c.focus();
       }
-      if (self.clients.openWindow) return self.clients.openWindow('./index.html');
+      if (self.clients.openWindow) return self.clients.openWindow(url);
     })
   );
 });
 
-/* На будущее: полноценные push-уведомления через сервер */
+/* Web Push от нашего воркера (Cloudflare Workers): напоминания за 2 часа и за 30 минут */
 self.addEventListener('push', function (event) {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
@@ -79,7 +80,9 @@ self.addEventListener('push', function (event) {
     icon: './icon-192.png',
     badge: './icon-192.png',
     vibrate: [200, 100, 200],
-    data: { url: './index.html' }
+    tag: data.tag || undefined,
+    renotify: !!data.tag,
+    data: { url: data.url || './index.html' }
   };
   event.waitUntil(self.registration.showNotification(title, opts));
 });

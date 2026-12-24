@@ -494,6 +494,10 @@ const CAPS = {101:6,102:4,103:6,104:6,105:6,106:6,107:4,108:4,109:4,110:4,111:6,
 const SK='table_bookings_v1', EK='table_expired_v1', WK='table_walkins_v1';
 const WTK='table_waiters_v1', WAK='table_waiter_assigns_v1', PLAN_KEY='table_plan_v1';
 const THK='table_theme_v1', NK='table_notify_v1';
+/* Web Push: собственный отправитель на Cloudflare Workers (VAPID + KV + крон) */
+const PUSH_WORKER='https://hmelburg-push.acomocode.workers.dev';
+const PUSH_VAPID='BFpkjCwUL3QXKqlWu0OyC8ZTY-WSJ7BP8n0tgs-X1_hn9ACMeVVRpLUMcYV9Kt1dHpYw2Ot6Dnz9W0WTHxtbEeE';
+const PUSH_KEY='table_push_v1';
 let bookings=[], expired=[], walkins=[], waiters=[], waiterAssigns=[];
 function readLS(key){ try{ const v=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
 bookings=readLS(SK); expired=readLS(EK); walkins=readLS(WK); waiters=readLS(WTK); waiterAssigns=readLS(WAK);
@@ -1561,14 +1565,145 @@ function notificationsEnabled(){
     return ('Notification' in window) && Notification.permission==='granted' && localStorage.getItem(NK)!=='0';
   }catch(e){ return false; }
 }
+/* ---- Web Push: подписка устройства и синхронизация броней с воркером ---- */
+function getPushState(){
+  try{
+    const s=JSON.parse(localStorage.getItem(PUSH_KEY)||'null');
+    return (s && typeof s.sid==='string' && s.sid) ? s : null;
+  }catch(e){ return null; }
+}
+function setPushState(s){
+  try{
+    if(s) localStorage.setItem(PUSH_KEY, JSON.stringify(s));
+    else localStorage.removeItem(PUSH_KEY);
+  }catch(e){}
+}
+function pushActive(){ return !!getPushState(); }
+function urlBase64ToUint8Array(b64){
+  const pad='='.repeat((4-b64.length%4)%4);
+  const base64=(b64+pad).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(base64);
+  const out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
+  return out;
+}
+async function apiPost(path, data){
+  const r=await fetch(PUSH_WORKER+path,{
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body:JSON.stringify(data)
+  });
+  let j=null;
+  try{ j=await r.json(); }catch(e){}
+  if(!r.ok){
+    const err=new Error('http '+r.status);
+    err.status=r.status; err.data=j;
+    throw err;
+  }
+  return j;
+}
+function pushPayload(){
+  const cutoff=Date.now()-5*60000;
+  return bookings.filter(function(b){ return !b.archived && !b.seated; }).map(function(b){
+    const ts=new Date(b.date+'T'+b.time+':00').getTime();
+    return { id:b.id, table:b.table, name:b.name||'', phone:b.phone||'', people:b.people||0,
+      time:b.time, date:b.date, ts:ts };
+  }).filter(function(b){ return Number.isFinite(b.ts) && b.ts>cutoff; })
+    .sort(function(a,b){ return a.ts-b.ts; });
+}
+let lastPushSig='', pushSyncing=false, pushSyncAgain=false;
+async function syncPushState(force){
+  const st=getPushState(); if(!st) return;
+  if(!navigator.onLine) return;
+  const list=pushPayload();
+  const sig=JSON.stringify(list);
+  if(!force && sig===lastPushSig) return;
+  if(pushSyncing){ pushSyncAgain=true; return; }
+  pushSyncing=true; lastPushSig=sig;
+  try{
+    const res=await apiPost('/sync',{ sid:st.sid, bookings:list });
+    if(res && res.gone){ handlePushGone(); return; }
+  }catch(e){
+    lastPushSig='';
+    if(e && e.status===404){ handlePushGone(); }
+  }finally{
+    pushSyncing=false;
+    if(pushSyncAgain){ pushSyncAgain=false; syncPushState(false); }
+  }
+}
+function handlePushGone(){
+  setPushState(null); lastPushSig='';
+  updateBellBtn();
+  if(notificationsEnabled()) showToast('Push-подписка истекла — нажмите 🔔, чтобы включить заново', null, null, 6000);
+}
+function swReady(timeoutMs){
+  return new Promise(function(resolve){
+    let done=false;
+    const finish=function(v){ if(!done){ done=true; resolve(v); } };
+    setTimeout(function(){ finish(null); }, timeoutMs||8000);
+    try{ navigator.serviceWorker.ready.then(finish, function(){ finish(null); }); }catch(e){ finish(null); }
+  });
+}
+async function enablePush(opts){
+  opts=opts||{};
+  if(!('Notification' in window) || Notification.permission!=='granted') return false;
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+  let reg=null, sub=null;
+  try{ reg=await swReady(8000); if(!reg) return false; }catch(e){ return false; }
+  try{
+    sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      sub=await reg.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:urlBase64ToUint8Array(PUSH_VAPID)
+      });
+    }
+  }catch(e){ return false; }
+  let subJson=null;
+  try{ subJson=sub.toJSON ? sub.toJSON() : null; }catch(e){}
+  if(!subJson || !subJson.endpoint || !subJson.keys){
+    const k=sub && sub.getKey ? sub.getKey('p256dh') : null;
+    const a=sub && sub.getKey ? sub.getKey('auth') : null;
+    if(sub && k && a){
+      const b64u=function(buf){ let s=''; const u=new Uint8Array(buf); for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+      subJson={ endpoint:sub.endpoint, keys:{ p256dh:b64u(k), auth:b64u(a) } };
+    }
+  }
+  if(!subJson) return false;
+  let res=null;
+  try{ res=await apiPost('/subscribe',{ subscription:subJson }); }catch(e){ return false; }
+  if(!res || !res.sid) return false;
+  setPushState({ sid:res.sid, endpoint:sub.endpoint });
+  lastPushSig='';
+  await syncPushState(true);
+  if(!opts.silent){
+    try{ await apiPost('/test',{ sid:res.sid }); }catch(e){}
+  }
+  return true;
+}
+async function disablePush(){
+  const st=getPushState();
+  setPushState(null); lastPushSig='';
+  if(st){ try{ await apiPost('/unsubscribe',{ sid:st.sid }); }catch(e){} }
+  try{
+    if('serviceWorker' in navigator && 'PushManager' in window){
+      const reg=await swReady(5000); if(!reg) return;
+      const sub=await reg.pushManager.getSubscription();
+      if(sub){ try{ await sub.unsubscribe(); }catch(e){} }
+    }
+  }catch(e){}
+}
 function updateBellBtn(){
   const b=document.getElementById('btn-notify'); if(!b) return;
   const has=('Notification' in window);
   b.classList.toggle('hidden', !has);
   const on=notificationsEnabled();
+  const push=on && pushActive();
   b.textContent=on?'🔔':'🔕';
   b.classList.toggle('on',on);
-  const t=on?'Уведомления о бронях включены':'Уведомления о бронях выключены';
+  const t=on
+    ? (push?'Push-уведомления включены (приходят даже при закрытом приложении)':'Уведомления о бронях включены (пока приложение открыто)')
+    : 'Уведомления о бронях выключены';
   b.title=t; b.setAttribute('aria-label',t);
 }
 async function sendNotification(title, body, tag){
@@ -1590,6 +1725,7 @@ async function toggleNotifications(){
   if(!('Notification' in window)){ uiAlert('Этот браузер не поддерживает уведомления.'); return; }
   if(notificationsEnabled()){
     try{ localStorage.setItem(NK,'0'); }catch(e){}
+    await disablePush();
     updateBellBtn();
     showToast('Уведомления выключены');
     return;
@@ -1605,16 +1741,34 @@ async function toggleNotifications(){
   if(perm==='granted'){
     try{ localStorage.setItem(NK,'1'); }catch(e){}
     updateBellBtn();
-    await sendNotification('Уведомления включены','Напомним о брони за 2 часа и за 30 минут. Приложение должно быть открыто или запущено в фоне.','hmelburg-test');
+    const pushOk=await enablePush();
+    updateBellBtn();
+    if(pushOk){
+      showToast('Push-уведомления включены: напомним за 2 часа и за 30 минут, даже если приложение закрыто', null, null, 5000);
+    } else {
+      await sendNotification('Уведомления включены','Напомним о брони за 2 часа и за 30 минут. Приложение должно быть открыто или запущено в фоне.','hmelburg-test');
+      showToast('Включены локальные уведомления (пока приложение открыто): push недоступен на этом устройстве', null, null, 5000);
+    }
     checkNotifications();
   } else {
     uiAlert('Разрешение на уведомления не выдано.\nВключите уведомления для этого сайта в настройках браузера.');
   }
 }
+/* при загрузке: если уведомления уже включены, но push ещё не подключён — подключаем; иначе синхронизируем брони */
+async function initPush(){
+  try{
+    if(pushActive()){ await syncPushState(true); return; }
+    if(notificationsEnabled() && 'serviceWorker' in navigator && 'PushManager' in window){
+      const ok=await enablePush({ silent:true });
+      if(ok) updateBellBtn();
+    }
+  }catch(e){}
+}
 let notifyBusy=false;
 function checkNotifications(){
   if(notifyBusy) return;
   if(!notificationsEnabled()) return;
+  if(pushActive()) return; /* напоминания отправляет push-воркер (работает и при закрытом приложении) */
   const now=Date.now();
   let changed=false;
   const toSend=[];
@@ -1714,6 +1868,7 @@ function renderAll(){
   document.getElementById('badge-active').textContent=bookings.filter(function(b){ return !b.archived; }).length;
   document.getElementById('badge-expired').textContent=expired.length;
   updateBellBtn();
+  if(pushActive()) syncPushState();
 }
 function closeOverlay(id){ document.getElementById(id).classList.remove('open'); }
 
@@ -1775,6 +1930,8 @@ updateClock();
 renderAll();
 updateInstallBtn();
 checkNotifications();
+initPush();
+window.addEventListener('online',function(){ if(pushActive()) syncPushState(true); });
 setInterval(function(){ updateClock(); renderAll(); checkNotifications(); },15000);
 setInterval(updateClock,1000);
 </script>

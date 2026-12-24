@@ -1,0 +1,15 @@
+name = "hmelburg-push"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+# KV-хранилище подписок и броней (создано в аккаунте Cloudflare)
+[[kv_namespaces]]
+binding = "PUSH_KV"
+id = "90463409f2ff4a8c8ea0beac823052fe"
+
+[triggers]
+crons = ["* * * * *"]
+
+# Секреты задаются не здесь, а в Cloudflare (wrangler secret put / API):
+#   VAPID_PRIVATE_JWK, VAPID_PUBLIC_KEY, VAPID_SUBJECT
