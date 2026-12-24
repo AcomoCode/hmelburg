@@ -301,6 +301,32 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
   .toast button{border:none;background:none;color:var(--link);font-weight:700;font-size:14px;
     cursor:pointer;font-family:inherit;white-space:nowrap;padding:4px 2px}
+
+  /* общий доступ / синхронизация между устройствами */
+  .sync-info{font-size:13.5px;line-height:1.5;color:var(--muted);margin:0 0 12px}
+  .sync-info b{color:var(--text)}
+  .sync-section-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.5px;margin:16px 0 8px}
+  .sync-code{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:700;letter-spacing:1px;
+    text-align:center;padding:12px 10px;border-radius:12px;background:var(--panel2);
+    border:1px dashed var(--border);word-break:break-all;user-select:all;-webkit-user-select:all;
+    margin-bottom:8px}
+  .sync-link{font-size:12px;color:var(--muted);word-break:break-all;background:var(--panel2);
+    border-radius:10px;padding:8px 10px;margin-bottom:8px;user-select:all;-webkit-user-select:all}
+  .sync-row{display:flex;gap:8px;margin-bottom:8px}
+  .sync-row .btn-secondary{margin-top:0;flex:1;padding:10px 8px;font-size:14px}
+  .sync-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:12px}
+  .sync-dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex-shrink:0}
+  .sync-status.warn .sync-dot{background:var(--orange)}
+  .sync-status.err .sync-dot{background:var(--red)}
+  .sync-status.idle .sync-dot{background:var(--muted)}
+  .sync-join{display:flex;gap:8px}
+  .sync-join input{flex:1;min-width:0;padding:11px 12px;background:var(--panel2);
+    border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;
+    font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
+  .sync-join button{padding:0 14px;border:none;border-radius:10px;background:var(--accent);color:#fff;
+    font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .sync-join button:active{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -309,6 +335,7 @@
   <div class="top-row">
     <div class="app-title">🍽 Брони столов</div>
     <div class="top-actions">
+      <button class="icon-btn" id="btn-sync" type="button" title="Общий доступ и синхронизация" aria-label="Общий доступ и синхронизация">🔄</button>
       <button class="icon-btn hidden" id="btn-install" type="button" title="Установить приложение" aria-label="Установить приложение">📲</button>
       <button class="icon-btn hidden" id="btn-notify" type="button" title="Уведомления о бронях" aria-label="Уведомления о бронях">🔕</button>
       <button class="icon-btn" id="btn-theme" type="button" title="Светлая тема" aria-label="Сменить тему">☀️</button>
@@ -395,6 +422,15 @@
   <div class="modal">
     <div class="modal-handle"></div>
     <div id="detail-content"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-sync">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>Общий доступ</h2>
+    <div id="sync-content"></div>
+    <button class="btn-secondary" onclick="closeOverlay('overlay-sync')">Закрыть</button>
   </div>
 </div>
 
@@ -509,6 +545,7 @@ function saveData(){
     localStorage.setItem(WTK,JSON.stringify(waiters));
     localStorage.setItem(WAK,JSON.stringify(waiterAssigns));
   }catch(e){}
+  if(!syncApplying) scheduleSync();
 }
 
 /* ==== ПОЛЕЗНОЕ ==== */
@@ -559,6 +596,7 @@ function savePlanLayout(){
     if(Object.keys(o).length) localStorage.setItem(PLAN_KEY,JSON.stringify(o));
     else localStorage.removeItem(PLAN_KEY);
   }catch(e){}
+  if(!syncApplying) scheduleSync();
 }
 function resetPlanLayout(){
   try{ localStorage.removeItem(PLAN_KEY); }catch(e){}
@@ -566,6 +604,7 @@ function resetPlanLayout(){
     const d=DEFAULT_PLAN.find(function(p){ return p.n===t.n; });
     if(d){ t.x=d.x; t.y=d.y; }
   });
+  if(!syncApplying) scheduleSync();
 }
 
 /* ==== ГОСТИ БЕЗ БРОНИ ==== */
@@ -1413,6 +1452,7 @@ function doMoveTableTo(from,day,to){
 }
 
 /* ==== ДЕТАЛИ СТОЛА ==== */
+let detailCtx=null; /* { num, day } — открытые детали стола (обновляются при синхронизации) */
 function openTableDetail(num, dateStr){
   const day=dateStr||selectedDate;
   const content=document.getElementById('detail-content');
@@ -1476,6 +1516,7 @@ function openTableDetail(num, dateStr){
   }
   content.innerHTML=html;
   document.getElementById('overlay-detail').classList.add('open');
+  detailCtx={ num:num, day:day };
 }
 
 /* ==== ФОРМА ==== */
@@ -1587,12 +1628,21 @@ function urlBase64ToUint8Array(b64){
   for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
   return out;
 }
-async function apiPost(path, data){
-  const r=await fetch(PUSH_WORKER+path,{
-    method:'POST',
-    headers:{ 'Content-Type':'application/json' },
-    body:JSON.stringify(data)
-  });
+async function apiPost(path, data, timeoutMs){
+  const ctrl=(typeof AbortController!=='undefined') ? new AbortController() : null;
+  let timer=null;
+  if(ctrl) timer=setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, timeoutMs||15000);
+  let r;
+  try{
+    r=await fetch(PUSH_WORKER+path,{
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify(data),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+  } finally {
+    if(timer) clearTimeout(timer);
+  }
   let j=null;
   try{ j=await r.json(); }catch(e){}
   if(!r.ok){
@@ -1616,12 +1666,15 @@ async function syncPushState(force){
   const st=getPushState(); if(!st) return;
   if(!navigator.onLine) return;
   const list=pushPayload();
-  const sig=JSON.stringify(list);
+  const hallKey=(sync && sync.key) ? sync.key : '';
+  const sig=JSON.stringify([hallKey,list]);
   if(!force && sig===lastPushSig) return;
   if(pushSyncing){ pushSyncAgain=true; return; }
   pushSyncing=true; lastPushSig=sig;
   try{
-    const res=await apiPost('/sync',{ sid:st.sid, bookings:list });
+    const body={ sid:st.sid, bookings:list };
+    if(hallKey) body.key=hallKey;
+    const res=await apiPost('/sync', body);
     if(res && res.gone){ handlePushGone(); return; }
   }catch(e){
     lastPushSig='';
@@ -1798,6 +1851,460 @@ function checkNotifications(){
     .then(function(){ notifyBusy=false; });
 }
 
+/* ==== ОБЩИЙ ДОСТУП: СИНХРОНИЗАЦИЯ МЕЖДУ УСТРОЙСТВАМИ (Cloudflare Worker + Durable Object) ==== */
+const HALL_LS='table_sync_v1';
+const HALL_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const HALL_POLL_MS=7000;
+const HALL_COLS=[['bookings',SK],['expired',EK],['walkins',WK],['waiters',WTK],['assigns',WAK]];
+let sync=loadSyncMeta();
+let syncApplying=false, syncBusy=false, syncAgain=false, syncTimer=null, syncPollTimer=null;
+let syncState='idle'; /* idle | syncing | ok | offline | error | notfound */
+let pendingHallKey='';
+
+function emptyBase(){ return { bookings:[], expired:[], walkins:[], waiters:[], assigns:[], plan:null }; }
+function loadSyncMeta(){
+  try{
+    const s=JSON.parse(localStorage.getItem(HALL_LS)||'null');
+    if(!s || typeof s.key!=='string' || !s.key) return null;
+    const base=(s.base && typeof s.base==='object') ? s.base : emptyBase();
+    HALL_COLS.forEach(function(c){ if(!Array.isArray(base[c[0]])) base[c[0]]=[]; });
+    if(base.plan===undefined) base.plan=null;
+    return { key:s.key, rev:Number(s.rev)||0, created:!!s.created, base:base,
+      tz:Number(s.tz)||0, lastSync:Number(s.lastSync)||0 };
+  }catch(e){ return null; }
+}
+function saveSyncMeta(){
+  try{
+    if(sync) localStorage.setItem(HALL_LS, JSON.stringify(sync));
+    else localStorage.removeItem(HALL_LS);
+  }catch(e){}
+}
+function genHallKey(){
+  const r=crypto.getRandomValues(new Uint8Array(20));
+  let s='';
+  for(let i=0;i<20;i++) s+=HALL_ALPHABET[r[i]%HALL_ALPHABET.length];
+  return s.replace(/(.{4})(?=.)/g,'$1-');
+}
+function normHallKey(raw){
+  const s=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(s.length!==20) return '';
+  return s.replace(/(.{4})(?=.)/g,'$1-');
+}
+function hallShareLink(){
+  if(!sync) return '';
+  const base=(location.protocol==='http:'||location.protocol==='https:')
+    ? (location.origin+location.pathname)
+    : 'https://acomocode.github.io/hmelburg/';
+  return base+'#hall='+encodeURIComponent(sync.key);
+}
+function stableVal(v){
+  if(v===null || typeof v!=='object') return JSON.stringify(v===undefined?null:v);
+  if(Array.isArray(v)) return '['+v.map(stableVal).join(',')+']';
+  const keys=Object.keys(v).filter(function(k){ return k!=='updatedAt'; }).sort();
+  return '{'+keys.map(function(k){ return JSON.stringify(k)+':'+stableVal(v[k]); }).join(',')+'}';
+}
+function localCollections(){
+  return { bookings:bookings.slice(), expired:expired.slice(), walkins:walkins.slice(), waiters:waiters.slice(), assigns:waiterAssigns.slice() };
+}
+function localPlanLayout(){
+  try{
+    const o=JSON.parse(localStorage.getItem(PLAN_KEY)||'{}');
+    return (o && typeof o==='object' && !Array.isArray(o)) ? o : {};
+  }catch(e){ return {}; }
+}
+function collectionMap(arr){
+  const m={};
+  (arr||[]).forEach(function(r){ if(r && r.id!=null) m[r.id]=r; });
+  return m;
+}
+/* изменения из toCols относительно fromCols: новые/изменённые записи и удалённые id */
+function diffCollections(fromCols, toCols){
+  const changes={}, deletes={};
+  let any=false;
+  HALL_COLS.forEach(function(c){
+    const col=c[0];
+    const fm=collectionMap(fromCols[col]), tm=collectionMap(toCols[col]);
+    const ch=[], del=[];
+    Object.keys(tm).forEach(function(id){
+      if(!fm[id] || stableVal(tm[id])!==stableVal(fm[id])) ch.push(tm[id]);
+    });
+    Object.keys(fm).forEach(function(id){ if(!tm[id]) del.push(id); });
+    if(ch.length){ changes[col]=ch; any=true; }
+    if(del.length){ deletes[col]=del; any=true; }
+  });
+  return { changes:changes, deletes:deletes, any:any };
+}
+function cloneState(s){
+  try{ return JSON.parse(JSON.stringify(s)); }catch(e){ return emptyBase(); }
+}
+function normalizeServerState(d){
+  const out=emptyBase();
+  HALL_COLS.forEach(function(c){
+    const col=c[0];
+    const arr=(d && Array.isArray(d[col])) ? d[col] : [];
+    out[col]=arr.filter(function(r){ return r && r.id!=null; }).map(function(r){
+      const copy={}; Object.keys(r).forEach(function(k){ if(k!=='__proto__') copy[k]=r[k]; }); return copy;
+    });
+  });
+  out.plan=(d && d.plan && typeof d.plan==='object' && !Array.isArray(d.plan)) ? d.plan : null;
+  return out;
+}
+function applyPlanLayoutData(layout){
+  PLAN.forEach(function(t){
+    const d=DEFAULT_PLAN.find(function(p){ return p.n===t.n; });
+    const s=layout && layout[t.n];
+    if(s && Number.isFinite(s.x) && Number.isFinite(s.y)){
+      t.x=Math.max(0,Math.min(PLAN_W-t.w,Math.round(s.x)));
+      t.y=Math.max(0,Math.min(PLAN_H-t.h,Math.round(s.y)));
+    } else if(d){ t.x=d.x; t.y=d.y; }
+  });
+  try{
+    if(layout && Object.keys(layout).length) localStorage.setItem(PLAN_KEY, JSON.stringify(layout));
+    else localStorage.removeItem(PLAN_KEY);
+  }catch(e){}
+}
+/* накладывает на текущие локальные данные правки, сделанные во время запроса к серверу */
+function applyPendingOverlay(p){
+  HALL_COLS.forEach(function(c){
+    const col=c[0];
+    const ch=p.changes && p.changes[col];
+    const del=p.deletes && p.deletes[col];
+    if(del && del.length){
+      const keep=function(x){ return del.indexOf(x.id)<0; };
+      if(col==='bookings') bookings=bookings.filter(keep);
+      else if(col==='expired') expired=expired.filter(keep);
+      else if(col==='walkins') walkins=walkins.filter(keep);
+      else if(col==='waiters') waiters=waiters.filter(keep);
+      else if(col==='assigns') waiterAssigns=waiterAssigns.filter(keep);
+    }
+    if(ch && ch.length){
+      const arr=col==='bookings'?bookings:col==='expired'?expired:col==='walkins'?walkins:col==='waiters'?waiters:waiterAssigns;
+      ch.forEach(function(rec){
+        const i=arr.findIndex(function(x){ return x.id===rec.id; });
+        if(i>=0) arr[i]=rec; else arr.push(rec);
+      });
+    }
+  });
+}
+function collectionSig(){
+  return stableVal(localCollections())+'|'+stableVal(localPlanLayout());
+}
+function applyServerState(state, pending){
+  const prevSig=collectionSig();
+  syncApplying=true;
+  try{
+    bookings=state.bookings.slice();
+    expired=state.expired.slice();
+    walkins=state.walkins.slice();
+    waiters=state.waiters.slice();
+    waiterAssigns=state.assigns.slice();
+    if(pending && pending.any) applyPendingOverlay(pending);
+    if(!draggingNow){
+      applyPlanLayoutData(state.plan);
+      if(pending && pending.planChanged) applyPlanLayoutData(pending.planLayout);
+    }
+    saveData();
+  }finally{ syncApplying=false; }
+  if(collectionSig()!==prevSig){
+    renderAll();
+    const det=document.getElementById('overlay-detail');
+    if(detailCtx && det && det.classList.contains('open')) openTableDetail(detailCtx.num, detailCtx.day);
+  }
+}
+function scheduleSync(delay){
+  if(!sync || syncApplying) return;
+  if(syncTimer) clearTimeout(syncTimer);
+  syncTimer=setTimeout(function(){ syncTimer=null; syncNow({ quiet:true }); }, typeof delay==='number'?delay:350);
+}
+function syncStatusInfo(){
+  if(!sync) return { cls:'idle', text:'Синхронизация выключена' };
+  if(syncState==='syncing') return { cls:'', text:'Синхронизация…' };
+  if(syncState==='offline') return { cls:'warn', text:'Нет подключения к интернету — синхронизация приостановлена' };
+  if(syncState==='error') return { cls:'err', text:'Не удалось связаться с сервером — повторим автоматически' };
+  if(syncState==='notfound') return { cls:'err', text:'Зал не найден на сервере. Проверьте код или создайте зал заново' };
+  if(!sync.created) return { cls:'warn', text:'Ожидает создания зала на сервере…' };
+  const ago=Date.now()-(sync.lastSync||0);
+  let when;
+  if(!sync.lastSync) when='ещё не синхронизировано';
+  else if(ago<10000) when='только что';
+  else if(ago<60000) when=Math.max(1,Math.round(ago/1000))+' сек назад';
+  else if(ago<3600000) when=Math.round(ago/60000)+' мин назад';
+  else when=Math.round(ago/3600000)+' ч назад';
+  return { cls:'', text:'Синхронизировано · '+when };
+}
+function updateSyncBtn(){
+  const b=document.getElementById('btn-sync'); if(!b) return;
+  const on=!!sync;
+  b.classList.toggle('on',on);
+  let t='Общий доступ и синхронизация';
+  if(on){
+    if(syncState==='error'||syncState==='offline') t='Синхронизация: нет связи с сервером';
+    else if(syncState==='notfound') t='Синхронизация: зал не найден';
+    else if(syncState==='syncing') t='Синхронизация…';
+    else t='Синхронизация включена';
+  }
+  b.title=t; b.setAttribute('aria-label',t);
+}
+function updateSyncStatusLine(){
+  const el=document.getElementById('sync-status');
+  if(!el || !sync) return;
+  const st=syncStatusInfo();
+  el.className='sync-status '+st.cls;
+  const t=document.getElementById('sync-status-text');
+  if(t) t.textContent=st.text;
+}
+function setSyncState(st){
+  syncState=st;
+  updateSyncBtn();
+  updateSyncStatusLine();
+}
+async function syncNow(opts){
+  opts=opts||{};
+  if(!sync) return false;
+  if(syncBusy){ syncAgain=true; return false; }
+  if(!navigator.onLine){ setSyncState('offline'); return false; }
+  syncBusy=true;
+  syncAgain=false;
+  if(!opts.quiet || syncState!=='ok') setSyncState('syncing');
+  let ok=false, retry=false, sentKey='';
+  const sentSnap=localCollections();
+  const sentPlan=localPlanLayout();
+  try{
+    sentKey=sync.key;
+    const ch=diffCollections(sync.base||emptyBase(), sentSnap);
+    const body={ key:sentKey, sinceRev:sync.rev, create:!sync.created, tz:-new Date().getTimezoneOffset() };
+    if(ch.any){ body.changes=ch.changes; body.deletes=ch.deletes; }
+    const basePlan=(sync.base && sync.base.plan!==undefined) ? sync.base.plan : null;
+    let planChanged=false;
+    if(basePlan===null){ if(Object.keys(sentPlan).length) planChanged=true; }
+    else if(stableVal(sentPlan)!==stableVal(basePlan)) planChanged=true;
+    if(planChanged){ body.planChanged=true; body.planLayout=sentPlan; }
+    let res;
+    try{ res=await apiPost('/hall/sync', body, opts.quiet ? 9000 : 20000); }
+    catch(e){
+      if(!sync || sync.key!==sentKey) return false; /* синхронизацию отключили/сменили, пока шёл запрос */
+      if(e && e.status===404){ setSyncState('notfound'); return false; }
+      throw e;
+    }
+    if(!sync || sync.key!==sentKey) return false;
+    if(res && res.ok===false){
+      if(res.notFound){ setSyncState('notfound'); return false; }
+      throw new Error(res.error||'server_error');
+    }
+    const now=Date.now();
+    if(res && res.unchanged){
+      sync.lastSync=now; sync.created=true; saveSyncMeta();
+      ok=true; setSyncState('ok');
+      const cur=diffCollections(sentSnap, localCollections());
+      if(cur.any || stableVal(localPlanLayout())!==stableVal(sentPlan)) retry=true;
+    } else {
+      const serverState=normalizeServerState(res.data);
+      const curSnap=localCollections();
+      const curPlan=localPlanLayout();
+      const pending=diffCollections(sentSnap, curSnap);
+      if(stableVal(curPlan)!==stableVal(sentPlan)){
+        pending.any=true; pending.planChanged=true; pending.planLayout=curPlan;
+      }
+      /* копия для base: локальные записи не должны делить объекты с base, иначе правки не попадут в diff */
+      sync.base=cloneState(serverState);
+      sync.rev=Number(res.rev)||0;
+      sync.created=true;
+      sync.tz=Number(res.tz)||0;
+      sync.lastSync=now;
+      if(res.data && res.data.plan && typeof res.data.plan==='object' && !Array.isArray(res.data.plan)) sync.base.plan=res.data.plan;
+      saveSyncMeta();
+      applyServerState(serverState, pending);
+      ok=true; setSyncState('ok');
+      if(pending.any) retry=true;
+    }
+    if(pushActive()) syncPushState();
+  }catch(e){
+    if(sync && sync.key===sentKey) setSyncState('error');
+  }finally{
+    syncBusy=false;
+    if(syncAgain){ syncAgain=false; scheduleSync(60); }
+    else if(retry){ scheduleSync(60); }
+  }
+  return ok;
+}
+function mergeRemoteIntoLocal(remote){
+  syncApplying=true;
+  try{
+    const merge=function(col, arr){
+      const have={};
+      arr.forEach(function(r){ have[r.id]=true; });
+      remote[col].forEach(function(r){ if(!have[r.id]) arr.push(r); });
+    };
+    merge('bookings', bookings); merge('expired', expired); merge('walkins', walkins);
+    merge('waiters', waiters); merge('assigns', waiterAssigns);
+    if(remote.plan!==null) applyPlanLayoutData(remote.plan);
+    saveData();
+  }finally{ syncApplying=false; }
+}
+async function createHall(){
+  if(sync) return false;
+  sync={ key:genHallKey(), rev:0, created:false, base:emptyBase(), tz:0, lastSync:0 };
+  saveSyncMeta(); lastPushSig='';
+  setSyncState('syncing');
+  renderSyncModal();
+  const ok=await syncNow();
+  renderSyncModal();
+  if(ok) showToast('Общий зал создан — поделитесь кодом с сотрудниками', null, null, 4500);
+  else showToast('Код создан, но связи с сервером нет — повторим автоматически', null, null, 4500);
+  if(pushActive()){ lastPushSig=''; syncPushState(true); }
+  return ok;
+}
+async function joinHall(raw){
+  const key=normHallKey(raw);
+  if(!key){ uiAlert('Код должен состоять из 20 букв/цифр (можно с дефисами).'); return false; }
+  if(sync && sync.key===key){ showToast('Этот зал уже подключён'); return true; }
+  if(!navigator.onLine){ uiAlert('Нет подключения к интернету. Попробуйте позже.'); return false; }
+  const prevState=syncState;
+  setSyncState('syncing');
+  let res;
+  try{ res=await apiPost('/hall/sync',{ key:key, sinceRev:-1, create:false, tz:-new Date().getTimezoneOffset() }, 20000); }
+  catch(e){
+    if(e && e.status===404){
+      setSyncState(sync?'ok':'idle');
+      uiAlert('Зал с таким кодом не найден. Проверьте код: сначала нажмите «Создать общий зал» на первом устройстве (при наличии интернета).');
+      return false;
+    }
+    setSyncState(sync?prevState:'error');
+    uiAlert('Не удалось подключиться к серверу синхронизации. Проверьте интернет и попробуйте ещё раз.');
+    return false;
+  }
+  if(!res || !res.data){
+    setSyncState(sync?'ok':'idle');
+    uiAlert('Сервер вернул неожиданный ответ. Попробуйте ещё раз.');
+    return false;
+  }
+  const remote=normalizeServerState(res.data);
+  sync={ key:key, rev:Number(res.rev)||0, created:true, base:cloneState(remote), tz:Number(res.tz)||0, lastSync:Date.now() };
+  saveSyncMeta();
+  mergeRemoteIntoLocal(remote);
+  lastPushSig='';
+  renderAll();
+  setSyncState('syncing');
+  await syncNow();
+  renderSyncModal();
+  if(pushActive()){ lastPushSig=''; syncPushState(true); }
+  showToast('Зал подключён — данные синхронизированы', null, null, 3500);
+  return true;
+}
+function disableSync(){
+  if(!sync) return;
+  uiConfirm('Отключить синхронизацию на этом устройстве?\nДанные останутся здесь, но изменения больше не будут передаваться другим устройствам.', function(){
+    sync=null; syncAgain=false;
+    if(syncTimer){ clearTimeout(syncTimer); syncTimer=null; }
+    saveSyncMeta(); lastPushSig='';
+    setSyncState('idle'); renderSyncModal(); updateSyncBtn();
+    if(pushActive()) syncPushState(true);
+    showToast('Синхронизация отключена на этом устройстве');
+  }, 'Отключить');
+}
+function fallbackCopy(text){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }catch(e){}
+}
+function copyText(text, okMsg){
+  const done=function(){ showToast(okMsg||'Скопировано'); };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+      return;
+    }
+  }catch(e){}
+  fallbackCopy(text); done();
+}
+function renderSyncModal(){
+  const box=document.getElementById('sync-content'); if(!box) return;
+  updateSyncBtn();
+  if(!sync){
+    box.innerHTML=
+      '<p class="sync-info">Включите синхронизацию, чтобы <b>брони, гости без брони, официанты и схема зала</b> были общими на всех ваших устройствах. Данные хранятся в облаке под секретным кодом и доступны только тем, у кого есть этот код.</p>'+
+      '<button class="btn-primary" id="btn-sync-create" type="button">＋ Создать общий зал</button>'+
+      '<p class="sync-info" style="margin-top:10px">На первом устройстве нажмите «Создать общий зал» — данные этого устройства станут общими. На остальных устройствах введите код или откройте ссылку.</p>'+
+      '<div class="sync-section-title">Подключиться по коду</div>'+
+      '<div class="sync-join"><input type="text" id="sync-key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="btn-sync-join" type="button">Подключиться</button></div>'+
+      '<p class="sync-info" style="margin-top:10px">⚠️ Не передавайте код посторонним: любой, у кого он есть, сможет видеть и менять брони (включая имена и телефоны гостей).</p>';
+    const inp=document.getElementById('sync-key-input');
+    if(pendingHallKey){ inp.value=pendingHallKey; pendingHallKey=''; }
+    document.getElementById('btn-sync-create').addEventListener('click',function(){ createHall(); });
+    const doJoin=function(){
+      const key=normHallKey(inp.value);
+      if(!key){ uiAlert('Код должен состоять из 20 букв/цифр. Проверьте код.'); inp.focus(); return; }
+      joinHall(key);
+    };
+    document.getElementById('btn-sync-join').addEventListener('click',doJoin);
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); doJoin(); } });
+    return;
+  }
+  const st=syncStatusInfo();
+  box.innerHTML=
+    '<div class="sync-status '+st.cls+'" id="sync-status"><span class="sync-dot"></span><span id="sync-status-text">'+esc(st.text)+'</span></div>'+
+    '<div class="sync-section-title">Код зала</div>'+
+    '<div class="sync-code" id="sync-code">'+esc(sync.key)+'</div>'+
+    '<div class="sync-row"><button class="btn-secondary" id="btn-sync-copy-code" type="button">Скопировать код</button><button class="btn-secondary" id="btn-sync-copy-link" type="button">Скопировать ссылку</button></div>'+
+    '<div class="sync-section-title">Ссылка для подключения</div>'+
+    '<div class="sync-link" id="sync-link">'+esc(hallShareLink())+'</div>'+
+    '<p class="sync-info">Откройте эту ссылку или введите код на другом устройстве в разделе «Общий доступ» (кнопка 🔄 вверху). Изменения передаются автоматически в течение нескольких секунд.</p>'+
+    '<button class="btn-secondary" id="btn-sync-now" type="button">Синхронизировать сейчас</button>'+
+    '<div class="sync-section-title">Подключить другое устройство</div>'+
+    '<div class="sync-join"><input type="text" id="sync-key-input" placeholder="Код другого зала" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="btn-sync-join" type="button">Перейти</button></div>'+
+    '<button class="btn-danger" id="btn-sync-off" type="button">Отключить на этом устройстве</button>'+
+    '<p class="sync-info" style="margin-top:10px">⚠️ Не передавайте код посторонним: любой, у кого он есть, сможет видеть и менять брони (включая имена и телефоны гостей).</p>';
+  document.getElementById('btn-sync-copy-code').addEventListener('click',function(){ copyText(sync.key,'Код скопирован'); });
+  document.getElementById('btn-sync-copy-link').addEventListener('click',function(){ copyText(hallShareLink(),'Ссылка скопирована'); });
+  document.getElementById('btn-sync-now').addEventListener('click',function(){
+    syncNow().then(function(ok){ showToast(ok?'Синхронизировано':'Нет связи с сервером'); renderSyncModal(); });
+  });
+  document.getElementById('btn-sync-off').addEventListener('click',disableSync);
+  const inp=document.getElementById('sync-key-input');
+  const doSwitch=function(){
+    const key=normHallKey(inp.value);
+    if(!key){ uiAlert('Код должен состоять из 20 букв/цифр.'); inp.focus(); return; }
+    if(key===sync.key){ showToast('Этот зал уже подключён'); return; }
+    uiConfirm('Перейти в другой зал?\nДанные этого устройства объединятся с данными нового зала.', function(){ joinHall(key); }, 'Перейти');
+  };
+  document.getElementById('btn-sync-join').addEventListener('click',doSwitch);
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); doSwitch(); } });
+}
+function openSyncModal(){
+  renderSyncModal();
+  document.getElementById('overlay-sync').classList.add('open');
+  if(sync && navigator.onLine) syncNow();
+}
+function handleHallLink(){
+  let raw='';
+  try{
+    const m=/(?:^|[#&])hall=([^&]+)/.exec(location.hash||'');
+    if(!m) return;
+    raw=decodeURIComponent(m[1]);
+    history.replaceState(null,'',location.pathname+location.search);
+  }catch(e){ return; }
+  const key=normHallKey(raw);
+  if(!key) return;
+  if(sync && sync.key===key){ setTimeout(openSyncModal, 300); return; }
+  setTimeout(function(){
+    uiConfirm('Подключиться к общему залу по ссылке?\nДанные этого устройства объединятся с общими.', function(){
+      joinHall(key).then(function(ok){ if(ok) openSyncModal(); });
+    }, 'Подключиться');
+  }, 400);
+}
+function startSyncPolling(){
+  if(syncPollTimer) clearInterval(syncPollTimer);
+  syncPollTimer=setInterval(function(){
+    if(sync && !document.hidden && navigator.onLine && !syncBusy) syncNow({ quiet:true });
+  }, HALL_POLL_MS);
+  window.addEventListener('focus',function(){ if(sync && navigator.onLine && !syncBusy) syncNow({ quiet:true }); });
+}
+
 /* ==== ТЕМА (тёмная / светлая) ==== */
 let currentTheme='dark';
 function applyTheme(theme){
@@ -1870,7 +2377,10 @@ function renderAll(){
   updateBellBtn();
   if(pushActive()) syncPushState();
 }
-function closeOverlay(id){ document.getElementById(id).classList.remove('open'); }
+function closeOverlay(id){
+  document.getElementById(id).classList.remove('open');
+  if(id==='overlay-detail') detailCtx=null;
+}
 
 function setActiveTab(view){
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t.dataset.view===view); });
@@ -1895,7 +2405,7 @@ document.getElementById('btn-confirm-cancel').addEventListener('click',closeConf
 document.querySelectorAll('.overlay').forEach(function(ov){
   ov.addEventListener('click',function(e){
     if(e.target!==ov) return;
-    if(ov.id==='overlay-confirm') closeConfirm(); else ov.classList.remove('open');
+    if(ov.id==='overlay-confirm') closeConfirm(); else closeOverlay(ov.id);
   });
 });
 document.getElementById('btn-add-waiter').addEventListener('click',addWaiter);
@@ -1903,6 +2413,7 @@ document.getElementById('waiter-name').addEventListener('keydown',function(e){
   if(e.key==='Enter'){ e.preventDefault(); addWaiter(); }
 });
 document.getElementById('btn-notify').addEventListener('click',toggleNotifications);
+document.getElementById('btn-sync').addEventListener('click',openSyncModal);
 document.getElementById('btn-install').addEventListener('click',doInstall);
 window.addEventListener('beforeinstallprompt',function(e){
   e.preventDefault(); deferredInstallPrompt=e; updateInstallBtn();
@@ -1911,7 +2422,10 @@ window.addEventListener('appinstalled',function(){
   deferredInstallPrompt=null; updateInstallBtn(); showToast('Приложение установлено');
 });
 document.addEventListener('visibilitychange',function(){
-  if(!document.hidden){ updateClock(); renderAll(); checkNotifications(); }
+  if(!document.hidden){
+    updateClock(); renderAll(); checkNotifications();
+    if(sync && navigator.onLine && !syncBusy) syncNow({ quiet:true });
+  }
 });
 
 function updateClock(){
@@ -1931,7 +2445,11 @@ renderAll();
 updateInstallBtn();
 checkNotifications();
 initPush();
-window.addEventListener('online',function(){ if(pushActive()) syncPushState(true); });
+startSyncPolling();
+if(sync && navigator.onLine) syncNow({ quiet:true });
+updateSyncBtn();
+handleHallLink();
+window.addEventListener('online',function(){ if(pushActive()) syncPushState(true); if(sync) syncNow({ quiet:true }); });
 setInterval(function(){ updateClock(); renderAll(); checkNotifications(); },15000);
 setInterval(updateClock,1000);
 </script>

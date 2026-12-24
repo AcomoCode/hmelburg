@@ -3,10 +3,19 @@ main = "worker.mjs"
 compatibility_date = "2026-01-01"
 workers_dev = true
 
-# KV-хранилище подписок и броней (создано в аккаунте Cloudflare)
+# KV-хранилище подписок устройств (создано в аккаунте Cloudflare)
 [[kv_namespaces]]
 binding = "PUSH_KV"
 id = "90463409f2ff4a8c8ea0beac823052fe"
+
+# Durable Object общего зала (сильная консистентность, SQLite-хранилище)
+[[durable_objects.bindings]]
+name = "HALL_ROOM"
+class_name = "HallRoom"
+
+[exports.HallRoom]
+type = "durable-object"
+storage = "sqlite"
 
 [triggers]
 crons = ["* * * * *"]

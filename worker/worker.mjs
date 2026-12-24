@@ -1,11 +1,22 @@
-/* Cloudflare Worker: Web Push-напоминания о бронях (за 2 часа и за 30 минут).
- * Без сторонних push-сервисов: свой VAPID-ключ (P-256), шифрование RFC 8291 (aes128gcm),
- * хранение подписок и броней в приватном KV (binding PUSH_KV), запуск по крону раз в минуту.
+/* Cloudflare Worker: Web Push-напоминания о бронях (за 2 часа и за 30 минут)
+ * и общая синхронизация данных зала между устройствами.
+ * Без сторонних push-сервисов: свой VAPID-ключ (P-256), шифрование RFC 8291 (aes128gcm).
+ *
+ * Хранилище:
+ *   PUSH_KV  (KV)   — подписки устройств и их привязка к залу (key: index, dev:<sid>);
+ *   HALL_ROOM (DO)  — Durable Object каждого зала (сильная консистентность): документ зала
+ *                     (брони, слоты, официанты, схема) в state.storage под ключом "doc".
+ *   Код зала на сервере не хранится: id зала = sha256("hmelburg-hall:" + нормализованный код).
+ * Запуск по крону раз в минуту — напоминания по общим (hall) или локальным броням.
  *
  * Секреты/переменные окружения:
  *   VAPID_PRIVATE_JWK — приватный JWK P-256 (JSON-строка)
  *   VAPID_PUBLIC_KEY  — публичный ключ (base64url, 65 байт, 04||X||Y)
  *   VAPID_SUBJECT     — mailto:... или https://...
+ *   HALL_ROOM         — binding Durable Object (класс HallRoom)
+ *
+ * API:
+ *   POST /hall/sync { key, sinceRev, create?, changes?, deletes?, planChanged?, planLayout?, tz? }
  */
 
 const CORS = {
@@ -14,6 +25,8 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Max-Age': '86400'
 };
+
+const HALL_COLS = ['bookings', 'expired', 'walkins', 'waiters', 'assigns'];
 
 function json(data, status) {
   return new Response(JSON.stringify(data), {
@@ -132,7 +145,7 @@ async function sendPush(subscription, payloadObj, env) {
   }
 }
 
-/* ---------- Валидация и хранилище ---------- */
+/* ---------- Валидация ---------- */
 function validSubscription(s) {
   if (!s || typeof s !== 'object') return false;
   if (typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint)) return false;
@@ -160,6 +173,8 @@ function sanitizeBookings(list) {
   }
   return out;
 }
+
+/* ---------- KV: подписки устройств ---------- */
 async function getIndex(env) {
   try {
     const raw = await env.PUSH_KV.get('index');
@@ -180,8 +195,236 @@ async function removeDevice(env, sid) {
   if (next.length !== idx.length) await putIndex(env, next);
 }
 
+/* ---------- Код зала и данные зала (Durable Object) ---------- */
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', utf8(str));
+  const b = new Uint8Array(buf);
+  let out = '';
+  for (let i = 0; i < b.length; i++) out += b[i].toString(16).padStart(2, '0');
+  return out;
+}
+/* Нормализует код синхронизации: только заглавные латинские буквы/цифры, 16..40 символов */
+function normKey(raw) {
+  if (typeof raw !== 'string') return '';
+  const s = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (s.length < 16 || s.length > 40) return '';
+  return s;
+}
+async function hallIdFor(rawKey) {
+  const k = normKey(rawKey);
+  if (!k) return '';
+  return (await sha256Hex('hmelburg-hall:' + k)).slice(0, 40);
+}
+function emptyHallData() {
+  return { bookings: {}, expired: {}, walkins: {}, waiters: {}, assigns: {}, plan: null };
+}
+function cleanRecord(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+  const id = typeof r.id === 'string' ? r.id.slice(0, 100) : '';
+  if (!id) return null;
+  const out = { id: id };
+  const keys = Object.keys(r);
+  let count = 0;
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (k === 'id' || k === 'updatedAt' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (++count > 40) break;
+    const v = r[k];
+    if (typeof v === 'string') out[k] = v.slice(0, 500);
+    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean' || v === null) out[k] = v;
+  }
+  return out;
+}
+function cleanLayout(l) {
+  if (!l || typeof l !== 'object' || Array.isArray(l)) return {};
+  const out = {};
+  const keys = Object.keys(l);
+  let n = 0;
+  for (let i = 0; i < keys.length && n < 60; i++) {
+    const k = keys[i];
+    if (!/^\d{1,4}$/.test(k)) continue;
+    const v = l[k];
+    if (v && typeof v === 'object' && Number.isFinite(v.x) && Number.isFinite(v.y)) {
+      out[k] = { x: Math.round(v.x), y: Math.round(v.y) };
+      n++;
+    }
+  }
+  return out;
+}
+function normalizeHallDoc(d) {
+  const doc = d && typeof d === 'object' ? d : {};
+  const data = emptyHallData();
+  if (doc.data && typeof doc.data === 'object') {
+    for (let i = 0; i < HALL_COLS.length; i++) {
+      const c = HALL_COLS[i];
+      const m = doc.data[c];
+      if (m && typeof m === 'object' && !Array.isArray(m)) {
+        const clean = {};
+        const keys = Object.keys(m);
+        for (let j = 0; j < keys.length && j < 2000; j++) {
+          const rec = cleanRecord(m[keys[j]]);
+          if (rec) clean[rec.id] = Object.assign({}, rec, { updatedAt: Number(m[keys[j]].updatedAt) || 0 });
+        }
+        data[c] = clean;
+      }
+    }
+    if (doc.data.plan && typeof doc.data.plan === 'object' && !Array.isArray(doc.data.plan)) {
+      data.plan = cleanLayout(doc.data.plan);
+    }
+  }
+  return {
+    rev: Number(doc.rev) || 0,
+    createdAt: Number(doc.createdAt) || 0,
+    updatedAt: Number(doc.updatedAt) || 0,
+    tz: Number(doc.tz) || 0,
+    data: data
+  };
+}
+function hallResponseData(doc) {
+  const out = {};
+  for (let i = 0; i < HALL_COLS.length; i++) {
+    const c = HALL_COLS[i];
+    const m = doc.data[c] || {};
+    out[c] = Object.keys(m).map(function (k) { return m[k]; });
+  }
+  out.plan = doc.data.plan && typeof doc.data.plan === 'object' ? doc.data.plan : null;
+  return out;
+}
+async function getHall(env, hid) {
+  try {
+    if (!env.HALL_ROOM) return null;
+    const stub = env.HALL_ROOM.get(env.HALL_ROOM.idFromName(hid));
+    const res = await stub.fetch('https://hall.internal/get');
+    if (!res.ok) return null;
+    const j = await res.json();
+    return j && j.doc ? normalizeHallDoc(j.doc) : null;
+  } catch (e) { return null; }
+}
+
+/* Durable Object одного зала: строго последовательные чтение/слияние/запись документа */
+export class HallRoom {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+
+    if (url.pathname === '/get') {
+      const doc = await this.state.storage.get('doc');
+      if (!doc) return json({ ok: false, notFound: true }, 404);
+      return json({ ok: true, doc: doc });
+    }
+
+    if (url.pathname !== '/sync' || request.method !== 'POST') {
+      return json({ error: 'not_found' }, 404);
+    }
+
+    let body;
+    try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_body' }, 400); }
+    if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad_body' }, 400);
+
+    const stored = await this.state.storage.get('doc');
+    let doc = stored ? normalizeHallDoc(stored) : null;
+    const now = Date.now();
+    let created = false;
+    if (!doc) {
+      if (body.create !== true) return json({ ok: false, notFound: true }, 404);
+      doc = { rev: 0, createdAt: now, updatedAt: now, tz: 0, data: emptyHallData() };
+      created = true;
+    }
+
+    let changed = created;
+    const tz = Number(body.tz);
+    if (Number.isFinite(tz)) {
+      const cl = Math.max(-840, Math.min(840, Math.round(tz)));
+      if (cl !== doc.tz) { doc.tz = cl; if (!created) changed = true; }
+    }
+
+    /* удаления: { deletes: { bookings: [id...], ... } } */
+    const dels = body.deletes && typeof body.deletes === 'object' ? body.deletes : null;
+    if (dels) {
+      for (let ci = 0; ci < HALL_COLS.length; ci++) {
+        const c = HALL_COLS[ci];
+        const arr = dels[c];
+        if (!Array.isArray(arr)) continue;
+        for (let i = 0; i < arr.length && i < 500; i++) {
+          const id = typeof arr[i] === 'string' ? arr[i].slice(0, 100) : '';
+          if (id && Object.prototype.hasOwnProperty.call(doc.data[c], id)) {
+            delete doc.data[c][id];
+            changed = true;
+          }
+        }
+      }
+    }
+
+    /* записи: { changes: { bookings: [rec...], ... } } — последняя пришедшая на сервер версия побеждает */
+    const chs = body.changes && typeof body.changes === 'object' ? body.changes : null;
+    if (chs) {
+      for (let ci = 0; ci < HALL_COLS.length; ci++) {
+        const c = HALL_COLS[ci];
+        const arr = chs[c];
+        if (!Array.isArray(arr)) continue;
+        for (let i = 0; i < arr.length && i < 500; i++) {
+          const rec = cleanRecord(arr[i]);
+          if (!rec) continue;
+          rec.updatedAt = now;
+          doc.data[c][rec.id] = rec;
+          changed = true;
+        }
+      }
+    }
+
+    /* схема зала (единый объект, последняя запись побеждает) */
+    if (body.planChanged === true && body.planLayout && typeof body.planLayout === 'object' && !Array.isArray(body.planLayout)) {
+      doc.data.plan = cleanLayout(body.planLayout);
+      changed = true;
+    }
+
+    if (changed) {
+      doc.rev = (Number(doc.rev) || 0) + 1;
+      doc.updatedAt = now;
+      await this.state.storage.put('doc', doc);
+    }
+
+    if (!created && !changed && Number(body.sinceRev) === doc.rev) {
+      return json({ ok: true, rev: doc.rev, unchanged: true });
+    }
+    return json({ ok: true, rev: doc.rev, updatedAt: doc.updatedAt, tz: doc.tz, data: hallResponseData(doc) });
+  }
+}
+
+async function handleHallSync(body, env) {
+  if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad_body' }, 400);
+  const hid = await hallIdFor(body.key);
+  if (!hid) return json({ ok: false, error: 'bad_key' }, 400);
+  if (!env.HALL_ROOM) return json({ ok: false, error: 'no_hall_binding' }, 500);
+  const stub = env.HALL_ROOM.get(env.HALL_ROOM.idFromName(hid));
+  const res = await stub.fetch('https://hall.internal/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const text = await res.text();
+  return new Response(text, {
+    status: res.status,
+    headers: Object.assign({
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    }, CORS)
+  });
+}
+
 /* ---------- Логика напоминаний ---------- */
 const MIN = 60000;
+function bookingTs(b, tz) {
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(b && b.date || ''));
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(String(b && b.time || ''));
+  if (!dm || !tm) return NaN;
+  return Date.UTC(+dm[1], +dm[2] - 1, +dm[3], +tm[1], +tm[2], 0) - (Number(tz) || 0) * MIN;
+}
 function buildMessages(dev) {
   const now = Date.now();
   const notified = dev.notified || {};
@@ -212,7 +455,32 @@ function buildMessages(dev) {
   return out;
 }
 
-async function checkDevice(sid, env) {
+/* Брони для напоминаний: из общего зала (если устройство привязано к залу) или локальные */
+async function deviceBookings(dev, env, hallCache) {
+  if (!dev.hall) return dev.bookings || [];
+  let hd;
+  if (hallCache && Object.prototype.hasOwnProperty.call(hallCache, dev.hall)) hd = hallCache[dev.hall];
+  else {
+    hd = await getHall(env, dev.hall);
+    if (hallCache) hallCache[dev.hall] = hd;
+  }
+  if (!hd) return [];
+  const out = [];
+  const m = hd.data.bookings || {};
+  Object.keys(m).forEach(function (k) {
+    const b = m[k];
+    if (!b || b.seated || b.archived) return;
+    const ts = bookingTs(b, hd.tz);
+    if (!Number.isFinite(ts)) return;
+    out.push({
+      id: b.id, table: b.table, name: b.name, phone: b.phone, people: b.people,
+      time: b.time, date: b.date, ts: ts
+    });
+  });
+  return out;
+}
+
+async function checkDevice(sid, env, hallCache) {
   const raw = await env.PUSH_KV.get('dev:' + sid);
   if (!raw) return { ok: false, gone: true };
   let dev;
@@ -220,7 +488,8 @@ async function checkDevice(sid, env) {
   if (!dev || !dev.subscription) return { ok: false };
 
   const now = Date.now();
-  const msgs = buildMessages(dev);
+  const list = await deviceBookings(dev, env, hallCache);
+  const msgs = buildMessages({ bookings: list, notified: dev.notified || {} });
   const notified = dev.notified || {};
   let changed = false, sent = 0, dead = false;
 
@@ -256,8 +525,9 @@ async function checkDevice(sid, env) {
 
 async function runAll(env) {
   const idx = await getIndex(env);
+  const hallCache = {};
   for (let i = 0; i < idx.length; i++) {
-    try { await checkDevice(idx[i], env); } catch (e) {}
+    try { await checkDevice(idx[i], env, hallCache); } catch (e) {}
   }
 }
 
@@ -302,6 +572,13 @@ async function handleSync(body, env) {
   let dev;
   try { dev = JSON.parse(raw); } catch (e) { return json({ ok: false, gone: true }, 404); }
   dev.bookings = sanitizeBookings(body.bookings);
+  /* если устройство в общем зале — напоминания считаются по общим броням */
+  if (body.key) {
+    const hid = await hallIdFor(body.key);
+    if (hid) dev.hall = hid;
+  } else {
+    delete dev.hall;
+  }
   dev.updatedAt = Date.now();
   await env.PUSH_KV.put(key, JSON.stringify(dev));
   const r = await checkDevice(sid, env);
@@ -345,13 +622,18 @@ export default {
     if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
     let body;
-    try { body = await request.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
+    try {
+      const text = await request.text();
+      if (text.length > 500000) return json({ error: 'too_large' }, 413);
+      body = JSON.parse(text || '{}');
+    } catch (e) { return json({ error: 'bad_json' }, 400); }
 
     try {
       if (url.pathname === '/subscribe') return await handleSubscribe(body, env);
       if (url.pathname === '/sync') return await handleSync(body, env);
       if (url.pathname === '/unsubscribe') return await handleUnsubscribe(body, env);
       if (url.pathname === '/test') return await handleTest(body, env);
+      if (url.pathname === '/hall/sync') return await handleHallSync(body, env);
       return json({ error: 'not_found' }, 404);
     } catch (e) {
       return json({ error: 'internal', message: String(e && e.message || e).slice(0, 200) }, 500);
