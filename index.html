@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12121a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Брони">
+<title>Брони столов</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#12121a;--panel:#1e1e2e;--panel2:#262637;--text:#e8e8f0;--muted:#8a8aa0;
+    --green:#2ecc71;--green-dim:#1e7a45;--orange:#f39c12;--orange-dim:#9a6508;
+    --red:#e74c3c;--red-dim:#8e2a20;--accent:#6c5ce7;--border:#33334a;
+    --free-text:#d4ffe4;--soon-text:#ffe9c4;--booked-text:#ffd9d4;
+    --seated-bg:#e74c3c;--seated-border:#ff8a7a;
+    --leave-text:#eafff0;--link:#a99cff;
+    --overlay:rgba(0,0,0,.6);--shadow:rgba(0,0,0,.45);
+    --danger-bg:rgba(231,76,60,.15);--danger-border:rgba(231,76,60,.4);--danger-text:#ff7b6b;
+    --wa-bg:#1fa855;--wa-border:#1fa855;
+  }
+  html[data-theme="light"]{
+    --bg:#f1f2f7;--panel:#ffffff;--panel2:#e9ebf3;--text:#1b1b2a;--muted:#66687e;
+    --green:#22a35a;--green-dim:#c9f0d8;--orange:#d9860a;--orange-dim:#ffe3bd;
+    --red:#e0493a;--red-dim:#ffd4ce;--accent:#5a4bd8;--border:#d8dae6;
+    --free-text:#0b5a2e;--soon-text:#7a4700;--booked-text:#7d1c11;
+    --seated-bg:#e0493a;--seated-border:#b82f20;
+    --leave-text:#0b5a2e;--link:#4f41c8;
+    --overlay:rgba(25,25,40,.45);--shadow:rgba(30,30,60,.22);
+    --danger-bg:rgba(224,73,58,.10);--danger-border:rgba(224,73,58,.35);--danger-text:#b32a1a;
+    --wa-bg:#1a9a4d;--wa-border:#1a9a4d;
+  }
+  html{color-scheme:dark}
+  html[data-theme="light"]{color-scheme:light}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px}
+  body{min-height:100vh;display:flex;flex-direction:column;transition:background .2s,color .2s}
+
+  header{position:sticky;top:0;z-index:50;background:var(--panel);
+    border-bottom:1px solid var(--border);padding:10px 12px 8px;
+    display:flex;flex-direction:column;gap:8px}
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .app-title{font-size:17px;font-weight:700;white-space:nowrap}
+  .top-actions{display:flex;align-items:center;gap:6px}
+  .clock{font-size:15px;font-weight:600;color:var(--muted);min-width:42px;text-align:right}
+  .icon-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:16px;cursor:pointer;padding:0;
+    display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
+  .icon-btn:active{transform:scale(.93)}
+  .icon-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .icon-btn.hidden{display:none}
+  .tabs{display:flex;gap:5px}
+  .tab{flex:1;text-align:center;padding:8px 2px;border-radius:10px;background:var(--panel2);
+    color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .tab.active{background:var(--accent);color:#fff}
+  .badge{font-size:11px;opacity:.8;font-weight:700}
+  @media (max-width:380px){ .app-title{font-size:15px} }
+
+  main{flex:1;padding:10px}
+  .view{display:none}.view.active{display:block}
+
+  .legend{display:flex;flex-wrap:wrap;gap:10px;padding:8px 10px;margin-bottom:10px;
+    background:var(--panel);border-radius:12px;font-size:12px;color:var(--muted)}
+  .legend-item{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+
+  .date-bar{display:flex;align-items:center;gap:6px;padding:6px;margin-bottom:10px;
+    background:var(--panel);border-radius:12px}
+  .date-btn{width:40px;height:40px;flex-shrink:0;border:none;border-radius:10px;
+    background:var(--panel2);color:var(--text);font-size:22px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center}
+  .date-btn:active{transform:scale(.94)}
+  #map-date,#wdate{flex:1;min-width:0;height:40px;padding:0 10px;border-radius:10px;
+    border:1px solid var(--border);background:var(--panel2);color:var(--text);
+    font-size:15px;font-weight:600;font-family:inherit}
+  .date-today{height:40px;flex-shrink:0;padding:0 12px;border:none;border-radius:10px;
+    background:var(--accent);color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+  .date-today:active{transform:scale(.96)}
+  .date-today.hidden{visibility:hidden}
+  .detail-sub{font-size:13px;color:var(--muted);margin:-6px 0 12px;font-weight:600}
+
+  /* панель редактирования схемы */
+  .plan-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+  .tool-btn{padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);
+    color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+    touch-action:manipulation}
+  .tool-btn:active{transform:scale(.97)}
+  .tool-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tool-btn.hidden{display:none}
+  .edit-hint{font-size:12px;color:var(--muted);width:100%;line-height:1.35}
+  .edit-hint.hidden{display:none}
+
+  .plan-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    margin:0 -10px;padding:0 10px 4px}
+  .plan{position:relative;width:100%;margin:0 auto;
+    aspect-ratio:1239/861;container-type:inline-size}
+  .plan-block{position:absolute;border-radius:6px;background:var(--panel2);
+    border:1px solid var(--border)}
+  .plan-stage{position:absolute;display:flex;align-items:center;justify-content:center;
+    border-radius:10px;background:var(--panel);border:1px dashed var(--border);
+    color:var(--muted);font-size:clamp(12px,2.6cqw,100px);font-weight:600;letter-spacing:1px}
+  .plan-zone-title{position:absolute;font-size:clamp(8px,1.25cqw,50px);font-weight:700;
+    color:var(--muted);letter-spacing:.4px;white-space:nowrap}
+
+  .table{position:absolute;display:flex;align-items:center;justify-content:center;
+    border-radius:clamp(3px,.5cqw,24px);border:2px solid transparent;
+    cursor:pointer;user-select:none;touch-action:manipulation;
+    transition:transform .1s,background .3s}
+  .table:active{transform:scale(.93)}
+  .table .num{font-weight:700;font-size:clamp(7px,1.05cqw,44px);line-height:1}
+  .table .cap{position:absolute;right:7%;bottom:5%;font-size:clamp(5px,.72cqw,30px);
+    opacity:.75;line-height:1}
+  .table .dot-ind{position:absolute;top:-4px;right:-4px;width:clamp(7px,1cqw,36px);
+    height:clamp(7px,1cqw,36px);border-radius:50%;border:2px solid var(--panel);background:#fff}
+  .waiter-ind{position:absolute;top:6%;left:7%;font-size:clamp(5px,.7cqw,28px);font-weight:700;
+    line-height:1.15;background:rgba(0,0,0,.45);color:#fff;border-radius:4px;padding:0 3px;
+    pointer-events:none}
+  .plan.editing .table{cursor:grab;touch-action:none;transition:none}
+  .plan.editing .table:active{transform:none}
+  .table.dragging{z-index:20;outline:2px solid var(--accent);outline-offset:2px;opacity:.95;
+    box-shadow:0 6px 18px var(--shadow)}
+  .align-guide{position:absolute;background:var(--accent);opacity:.85;pointer-events:none;z-index:15}
+  .align-guide.v{top:0;bottom:0;width:2px;margin-left:-1px}
+  .align-guide.h{left:0;right:0;height:2px;margin-top:-1px}
+
+  /* режим пересадки: баннер и подсветка столов на схеме */
+  .move-banner{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:10px 12px;
+    border-radius:12px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;line-height:1.35}
+  .move-banner.hidden{display:none}
+  .move-banner-text{flex:1;min-width:0}
+  .move-banner .tool-btn{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);
+    color:#fff;padding:7px 12px;flex-shrink:0}
+  .plan.moving .table{cursor:pointer}
+  .table.move-source{outline:3px dashed var(--accent);outline-offset:2px;opacity:.55}
+  .table.move-target{z-index:5;box-shadow:0 0 0 3px var(--accent);animation:movePulse 1.3s ease-in-out infinite}
+  .table.move-blocked{opacity:.35;filter:grayscale(.5)}
+  @keyframes movePulse{
+    0%,100%{box-shadow:0 0 0 2px var(--accent)}
+    50%{box-shadow:0 0 0 6px rgba(108,92,231,.35)}
+  }
+
+  .zoom-ctrls{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:6px;background:var(--panel);border:1px solid var(--border);
+    border-radius:16px;box-shadow:0 6px 20px var(--shadow)}
+  .zoom-btn{width:48px;height:48px;border:none;border-radius:12px;background:var(--panel2);
+    color:var(--text);font-size:28px;font-weight:600;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+  .zoom-btn:active{background:var(--accent);transform:scale(.93)}
+  .zoom-btn:disabled{opacity:.35;pointer-events:none}
+  .zoom-pct{width:48px;height:30px;border:none;border-radius:9px;background:transparent;
+    color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;padding:0;
+    font-family:inherit;touch-action:manipulation}
+  .zoom-pct:active{color:var(--text)}
+
+  .table.free{background:var(--green-dim);border-color:var(--green);color:var(--free-text)}
+  .table.soon{background:var(--orange-dim);border-color:var(--orange);color:var(--soon-text)}
+  .table.booked{background:var(--red-dim);border-color:var(--red);color:var(--booked-text)}
+  .table.seated{background:var(--seated-bg);border-color:var(--seated-border);color:#fff}
+
+  /* карточки броней + свайп влево для отмены */
+  .swipe-wrap{position:relative;margin-bottom:8px;border-radius:12px;overflow:hidden;background:var(--red)}
+  .swipe-actions{position:absolute;top:0;right:0;bottom:0;width:112px;display:flex}
+  .swipe-cancel{width:100%;height:100%;border:none;background:var(--red);color:#fff;
+    font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;
+    align-items:center;justify-content:center;text-align:center;padding:0 6px;line-height:1.25}
+  .swipe-cancel:active{filter:brightness(.9)}
+  .booking-card{background:var(--panel);border-radius:12px;padding:12px;margin-bottom:8px;
+    border-left:4px solid var(--orange);display:flex;justify-content:space-between;
+    align-items:center;gap:10px;position:relative;z-index:1;touch-action:pan-y;
+    transition:transform .18s ease;will-change:transform}
+  .swipe-wrap .booking-card{margin-bottom:0}
+  .booking-card.seated{border-left-color:var(--red)}
+  .booking-card .info{flex:1;min-width:0}
+  .booking-card .name{font-weight:700;font-size:15px;margin-bottom:3px}
+  .booking-card .meta{font-size:12px;color:var(--muted);line-height:1.5}
+  .booking-card .time-badge{font-weight:700;font-size:16px}
+  .booking-card .actions{display:flex;flex-direction:column;gap:5px}
+  .btn-icon{width:34px;height:34px;border-radius:9px;border:none;background:var(--panel2);
+    color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    padding:0;line-height:1}
+  .btn-icon.check{background:var(--red);color:#fff}
+  .btn-icon.check.done{background:var(--green);color:#fff}
+  .btn-icon.ok{background:var(--green);color:#fff}
+  .btn-icon.danger{background:var(--danger-bg);color:var(--danger-text);border:1px solid var(--danger-border)}
+  .empty-state{text-align:center;color:var(--muted);padding:40px 20px;font-size:14px}
+
+  .overlay{position:fixed;inset:0;z-index:100;background:var(--overlay);
+    display:none;align-items:flex-end}
+  .overlay.open{display:flex}
+  .modal{background:var(--panel);width:100%;max-height:88vh;overflow-y:auto;
+    border-radius:20px 20px 0 0;padding:16px 16px 24px}
+  .modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;
+    margin:0 auto 12px}
+  .modal h2{margin:0 0 12px;font-size:18px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+  .field input,.field select{width:100%;padding:11px 12px;background:var(--panel2);
+    border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;font-family:inherit}
+  .field-row{display:flex;gap:8px}.field-row .field{flex:1;min-width:0}
+  .btn-primary{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;
+    border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-top:4px;font-family:inherit}
+  .btn-primary.btn-leave{background:var(--green-dim);color:var(--leave-text)}
+  .btn-secondary{width:100%;padding:12px;background:var(--panel2);color:var(--text);
+    border:1px solid var(--border);border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;
+    margin-top:8px;font-family:inherit}
+  .btn-danger{width:100%;padding:12px;background:var(--danger-bg);color:var(--danger-text);
+    border:1px solid var(--danger-border);border-radius:12px;font-size:15px;font-weight:600;
+    cursor:pointer;margin-top:8px;font-family:inherit}
+  .btn-primary:active,.btn-secondary:active,.btn-danger:active{transform:scale(.985)}
+  .detail-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;
+    border-bottom:1px solid var(--border);font-size:14px}
+  .detail-row:last-child{border-bottom:none}
+  .detail-row .lbl{color:var(--muted);flex-shrink:0}
+  .detail-row .val{font-weight:600;text-align:right;word-break:break-word}
+  .status-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+  .status-pill.free{background:var(--green-dim);color:var(--free-text)}
+  .status-pill.soon{background:var(--orange-dim);color:var(--soon-text)}
+  .status-pill.booked{background:var(--red-dim);color:var(--booked-text)}
+  .status-pill.seated{background:var(--seated-bg);color:#fff}
+
+  .detail-card{background:var(--panel2);border-radius:12px;padding:12px;margin-bottom:10px}
+  .detail-section-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.5px;margin:4px 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .chip{padding:7px 12px;border-radius:20px;border:1px solid var(--border);background:var(--panel2);
+    color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+    touch-action:manipulation}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .waiter-empty{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.4}
+  .phone-link{color:var(--link);text-decoration:none;font-weight:700}
+  .contact-btns{display:flex;gap:8px;margin-top:10px}
+  .btn-contact{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 8px;
+    border-radius:10px;text-decoration:none;font-size:14px;font-weight:700;border:1px solid var(--border);
+    background:var(--panel);color:var(--text);text-align:center;white-space:nowrap}
+  .btn-contact.wa{background:var(--wa-bg);border-color:var(--wa-border);color:#fff}
+  .btn-contact:active{transform:scale(.97)}
+
+  .move-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .move-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;
+    vertical-align:-1px}
+  .move-legend i.free{background:var(--green)}
+  .move-legend i.soon{background:var(--orange)}
+  .move-legend i.booked{background:var(--red)}
+  .move-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px;
+    max-height:52vh;overflow-y:auto;padding:2px}
+  .move-btn{padding:12px 2px;border-radius:10px;border:2px solid transparent;font-weight:700;
+    font-size:13px;cursor:pointer;font-family:inherit;touch-action:manipulation}
+  .move-btn.free{background:var(--green-dim);border-color:var(--green);color:var(--free-text)}
+  .move-btn.soon{background:var(--orange-dim);border-color:var(--orange);color:var(--soon-text)}
+  .move-btn.booked{background:var(--red-dim);border-color:var(--red);color:var(--booked-text)}
+  .move-btn.seated{background:var(--seated-bg);border-color:var(--seated-border);color:#fff}
+  .move-btn.current{background:var(--panel2);border-color:var(--border);color:var(--muted);
+    opacity:.45;pointer-events:none;text-decoration:line-through}
+
+  /* официанты */
+  .waiter-add{display:flex;gap:8px;margin-bottom:10px}
+  .waiter-add input{flex:1;min-width:0;padding:11px 12px;background:var(--panel);
+    border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;font-family:inherit}
+  .waiter-add button{padding:0 16px;border:none;border-radius:10px;background:var(--accent);color:#fff;
+    font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .waiter-add button:active{transform:scale(.96)}
+  .waiter-card{background:var(--panel);border-radius:12px;padding:12px;margin-bottom:8px}
+  .waiter-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .waiter-name{font-weight:700;font-size:16px}
+  .waiter-actions{display:flex;gap:5px;flex-shrink:0}
+  .waiter-actions .btn-icon{width:32px;height:32px;font-size:14px}
+  .waiter-rename-input{flex:1;min-width:0;padding:7px 10px;background:var(--panel2);
+    border:1px solid var(--accent);border-radius:9px;color:var(--text);font-size:16px;
+    font-weight:700;font-family:inherit;outline:none}
+  .waiter-confirm{margin-top:10px;padding:10px;border-radius:10px;background:var(--danger-bg);
+    border:1px solid var(--danger-border);font-size:13px;line-height:1.4;color:var(--text)}
+  .waiter-confirm-btns{display:flex;gap:8px;margin-top:9px}
+  .waiter-confirm-btns .btn-danger-inline{flex:1;padding:9px 10px;border:none;border-radius:9px;
+    background:var(--red);color:#fff;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
+  .waiter-confirm-btns .btn-cancel-inline{flex:1;padding:9px 10px;border:1px solid var(--border);
+    border-radius:9px;background:var(--panel);color:var(--text);font-size:13px;font-weight:600;
+    font-family:inherit;cursor:pointer}
+  .waiter-confirm-btns button:active{transform:scale(.97)}
+  .confirm-text{font-size:15px;line-height:1.45;white-space:pre-line;margin:0 0 14px;font-weight:600}
+  .waiter-line{font-size:13px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;
+    gap:6px;align-items:center}
+  .waiter-line b{color:var(--text);font-weight:600}
+  .tchip{display:inline-block;padding:4px 10px;border-radius:8px;background:var(--panel2);
+    border:1px solid var(--border);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;
+    font-family:inherit;line-height:1.3;touch-action:manipulation}
+  .tchip.done{opacity:.65}
+
+  .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));
+    transform:translateX(-50%) translateY(16px);background:var(--panel);color:var(--text);
+    border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;gap:14px;
+    align-items:center;box-shadow:0 8px 24px var(--shadow);z-index:200;opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .2s;max-width:calc(100vw - 24px);font-size:14px}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+  .toast button{border:none;background:none;color:var(--link);font-weight:700;font-size:14px;
+    cursor:pointer;font-family:inherit;white-space:nowrap;padding:4px 2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="app-title">🍽 Брони столов</div>
+    <div class="top-actions">
+      <button class="icon-btn hidden" id="btn-install" type="button" title="Установить приложение" aria-label="Установить приложение">📲</button>
+      <button class="icon-btn hidden" id="btn-notify" type="button" title="Уведомления о бронях" aria-label="Уведомления о бронях">🔕</button>
+      <button class="icon-btn" id="btn-theme" type="button" title="Светлая тема" aria-label="Сменить тему">☀️</button>
+      <div class="clock" id="clock">--:--</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-view="map">Схема зала</div>
+    <div class="tab" data-view="list">Брони <span class="badge" id="badge-active"></span></div>
+    <div class="tab" data-view="expired">Слетевшие <span class="badge" id="badge-expired"></span></div>
+    <div class="tab" data-view="waiters">Официанты</div>
+  </div>
+</header>
+
+<main>
+  <div class="view active" id="view-map">
+    <div class="date-bar">
+      <button class="date-btn" id="date-prev" aria-label="Предыдущий день">‹</button>
+      <input type="date" id="map-date" aria-label="Дата">
+      <button class="date-btn" id="date-next" aria-label="Следующий день">›</button>
+      <button class="date-today hidden" id="date-today">Сегодня</button>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="dot" style="background:var(--green)"></span>Свободно</div>
+      <div class="legend-item"><span class="dot" style="background:var(--orange)"></span>Бронь &gt; 2ч</div>
+      <div class="legend-item"><span class="dot" style="background:var(--red)"></span>Скоро / Сидят</div>
+    </div>
+    <div class="move-banner hidden" id="move-banner">
+      <div class="move-banner-text" id="move-banner-text"></div>
+      <button class="tool-btn" id="btn-move-cancel" type="button">Отмена</button>
+    </div>
+    <div class="plan-toolbar">
+      <button class="tool-btn" id="btn-edit-plan" type="button">✏️ Расставить столы</button>
+      <button class="tool-btn hidden" id="btn-align-toggle" type="button" aria-pressed="true">🧲 Выравнивание: вкл</button>
+      <button class="tool-btn hidden" id="btn-plan-reset" type="button">↺ Сбросить схему</button>
+      <div class="edit-hint hidden" id="edit-hint">Перетаскивайте столы пальцем или мышью. При включённом выравнивании столы притягиваются в линию с соседними и к сетке. Позиции сохраняются автоматически.</div>
+    </div>
+    <div id="hall-map"></div>
+    <div class="zoom-ctrls" id="zoom-ctrls">
+      <button class="zoom-btn" id="zoom-in" aria-label="Увеличить">+</button>
+      <button class="zoom-pct" id="zoom-pct" aria-label="Сбросить масштаб">100%</button>
+      <button class="zoom-btn" id="zoom-out" aria-label="Уменьшить">−</button>
+    </div>
+  </div>
+  <div class="view" id="view-list"><div id="bookings-list"></div></div>
+  <div class="view" id="view-expired"><div id="expired-list"></div></div>
+  <div class="view" id="view-waiters">
+    <div class="date-bar">
+      <button class="date-btn" id="wdate-prev" aria-label="Предыдущий день">‹</button>
+      <input type="date" id="wdate" aria-label="Дата">
+      <button class="date-btn" id="wdate-next" aria-label="Следующий день">›</button>
+      <button class="date-today hidden" id="wdate-today">Сегодня</button>
+    </div>
+    <div class="waiter-add">
+      <input type="text" id="waiter-name" placeholder="Имя официанта" maxlength="40" autocomplete="off">
+      <button id="btn-add-waiter" type="button">Добавить</button>
+    </div>
+    <div id="waiters-list"></div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay-new">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="new-title">Новая бронь</h2>
+    <input type="hidden" id="edit-id">
+    <div class="field-row">
+      <div class="field"><label>Стол</label><select id="inp-table"></select></div>
+      <div class="field"><label>Человек</label><input type="number" id="inp-people" min="1" max="20" value="2"></div>
+    </div>
+    <div class="field"><label>Имя гостя</label><input type="text" id="inp-name" placeholder="Саша"></div>
+    <div class="field-row">
+      <div class="field"><label>Дата</label><input type="date" id="inp-date"></div>
+      <div class="field"><label>Время прихода</label><input type="time" id="inp-time"></div>
+    </div>
+    <div class="field"><label>Телефон гостя</label><input type="tel" id="inp-phone" placeholder="+7 900 000-00-00" inputmode="tel" autocomplete="tel"></div>
+    <div class="field"><label>Депозит / %</label><input type="text" id="inp-deposit" placeholder="10%"></div>
+    <button class="btn-primary" id="btn-save-new">Сохранить бронь</button>
+    <button class="btn-secondary" onclick="closeOverlay('overlay-new')">Отмена</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-detail">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-confirm">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="confirm-text" id="confirm-text"></div>
+    <button class="btn-primary" id="btn-confirm-ok" type="button">OK</button>
+    <button class="btn-secondary" id="btn-confirm-cancel" type="button">Отмена</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toast-text"></span><button id="toast-btn" type="button">Вернуть</button></div>
+
+<script>
+/* ==== ПЛАН ЗАЛА (координаты в системе 1239×861, как на фото-схеме) ==== */
+const PLAN_W=1239, PLAN_H=861;
+const ZONE_LABELS=[
+  { text:'Зал «Аригато»', x:86,  y:86 },
+  { text:'Зал № 1',        x:632, y:84 },
+  { text:'Зал № 2',        x:978, y:78 }
+];
+const DEFAULT_PLAN=[
+  /* Зал «Аригато» — ровная сетка: 3 колонки (x=16 / 110 / 204), шаг строк ~102 */
+  { n:106, x:16,  y:180, w:78,  h:48 },
+  { n:107, x:110, y:180, w:78,  h:48 },
+  { n:105, x:16,  y:282, w:78,  h:48 },
+  { n:108, x:110, y:282, w:78,  h:48 },
+  { n:111, x:204, y:282, w:78,  h:48 },
+  { n:104, x:16,  y:384, w:78,  h:48 },
+  { n:109, x:110, y:384, w:78,  h:48 },
+  { n:112, x:204, y:384, w:78,  h:48 },
+  { n:103, x:16,  y:489, w:78,  h:48 },
+  /* 110 — отдельно: под 109, слева от 120 */
+  { n:110, x:110, y:545, w:78,  h:48 },
+  { n:102, x:16,  y:594, w:78,  h:48 },
+  { n:101, x:16,  y:696, w:78,  h:48 },
+  /* под перегородкой — ровный ряд из 3 столов по центру перегородки */
+  { n:113, x:264, y:454, w:60,  h:62 },
+  { n:114, x:330, y:454, w:60,  h:62 },
+  { n:115, x:396, y:454, w:60,  h:62 },
+  /* Зал № 1 */
+  /* левая колонка: 118–117–116 */
+  { n:118, x:443, y:122, w:68,  h:100 },
+  { n:117, x:443, y:260, w:68,  h:72 },
+  { n:116, x:443, y:366, w:68,  h:64 },
+  /* верхний ряд: 119, 203, 302, 204 */
+  { n:119, x:522, y:122, w:68,  h:48 },
+  { n:203, x:602, y:122, w:68,  h:48 },
+  { n:302, x:682, y:122, w:52,  h:48 },
+  { n:204, x:746, y:122, w:66,  h:48 },
+  /* колонка: 212–202–201 */
+  { n:212, x:588, y:210, w:54,  h:78 },
+  { n:202, x:588, y:312, w:54,  h:56 },
+  { n:201, x:588, y:382, w:54,  h:58 },
+  /* колонки 209–208 и 211–210 (ряды на одном уровне) */
+  { n:209, x:658, y:246, w:64,  h:48 },
+  { n:211, x:746, y:246, w:66,  h:48 },
+  { n:208, x:658, y:320, w:64,  h:48 },
+  { n:210, x:746, y:320, w:66,  h:48 },
+  /* колонка: 205–206 */
+  { n:205, x:828, y:206, w:68,  h:48 },
+  { n:206, x:828, y:288, w:68,  h:48 },
+  { n:207, x:886, y:398, w:106, h:52 },
+  /* Зал № 2 */
+  /* верхний ряд: 218, 230, 219 */
+  { n:218, x:890,  y:122, w:64, h:44 },
+  { n:230, x:966,  y:122, w:52, h:44 },
+  { n:219, x:1030, y:122, w:64, h:44 },
+  /* левая колонка 2-местных: 217–216–215 */
+  { n:217, x:920,  y:196, w:50, h:44 },
+  { n:216, x:920,  y:258, w:50, h:44 },
+  { n:215, x:920,  y:320, w:50, h:44 },
+  /* средняя колонка: 224–225–226 */
+  { n:224, x:1020, y:196, w:64, h:44 },
+  { n:225, x:1020, y:258, w:64, h:44 },
+  { n:226, x:1020, y:320, w:64, h:44 },
+  /* правая колонка: 220–221–222 */
+  { n:220, x:1134, y:170, w:48, h:48 },
+  { n:221, x:1134, y:242, w:48, h:48 },
+  { n:222, x:1134, y:314, w:48, h:48 },
+  { n:223, x:1130, y:414, w:86, h:91 },
+  /* ряд у сцены — ровный ряд из 5 столов */
+  { n:120, x:238, y:600, w:54, h:44 },
+  { n:121, x:300, y:600, w:54, h:44 },
+  { n:122, x:362, y:600, w:54, h:44 },
+  { n:213, x:424, y:600, w:54, h:44 },
+  { n:214, x:486, y:600, w:54, h:44 }
+];
+const PLAN=DEFAULT_PLAN.map(function(t){ return Object.assign({},t); });
+const CAPS = {101:6,102:4,103:6,104:6,105:6,106:6,107:4,108:4,109:4,110:4,111:6,112:6,113:4,114:4,115:4,
+  116:4,117:6,118:8,119:4,120:2,121:2,122:2,123:2,201:4,202:4,203:6,204:6,205:4,206:4,207:8,208:4,
+  209:4,210:4,211:4,212:4,213:2,214:2,215:2,216:2,217:2,218:4,219:4,220:4,221:4,222:4,223:8,224:4,
+  225:4,226:4,230:4,302:2};
+
+/* ==== ХРАНИЛИЩЕ ==== */
+const SK='table_bookings_v1', EK='table_expired_v1', WK='table_walkins_v1';
+const WTK='table_waiters_v1', WAK='table_waiter_assigns_v1', PLAN_KEY='table_plan_v1';
+const THK='table_theme_v1', NK='table_notify_v1';
+let bookings=[], expired=[], walkins=[], waiters=[], waiterAssigns=[];
+function readLS(key){ try{ const v=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+bookings=readLS(SK); expired=readLS(EK); walkins=readLS(WK); waiters=readLS(WTK); waiterAssigns=readLS(WAK);
+function saveData(){
+  try{
+    localStorage.setItem(SK,JSON.stringify(bookings));
+    localStorage.setItem(EK,JSON.stringify(expired));
+    localStorage.setItem(WK,JSON.stringify(walkins));
+    localStorage.setItem(WTK,JSON.stringify(waiters));
+    localStorage.setItem(WAK,JSON.stringify(waiterAssigns));
+  }catch(e){}
+}
+
+/* ==== ПОЛЕЗНОЕ ==== */
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function phoneDigits(raw){
+  let d=String(raw||'').replace(/\D/g,'');
+  if(d.length===11 && d[0]==='8') d='7'+d.slice(1);
+  else if(d.length===10) d='7'+d;
+  return d;
+}
+function phoneHref(raw){
+  const d=phoneDigits(raw);
+  return d.length>=10 ? 'tel:+'+d : 'tel:'+String(raw||'').replace(/[^\d+]/g,'');
+}
+function waHref(b){
+  const d=phoneDigits(b.phone);
+  if(d.length<10) return '';
+  const msg='Здравствуйте'+(b.name?', '+b.name:'')+'! Это ресторан. Ваша бронь: стол '+b.table+', '+fmtDayFull(b.date)+' в '+b.time+'.';
+  return 'https://wa.me/'+d+'?text='+encodeURIComponent(msg);
+}
+
+/* ==== РАССТАНОВКА СТОЛОВ (сохраняется в localStorage) ==== */
+function loadPlanLayout(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(PLAN_KEY)||'{}');
+    if(saved && typeof saved==='object'){
+      PLAN.forEach(function(t){
+        const s=saved[t.n];
+        if(s && Number.isFinite(s.x) && Number.isFinite(s.y)){
+          t.x=Math.max(0,Math.min(PLAN_W-t.w,Math.round(s.x)));
+          t.y=Math.max(0,Math.min(PLAN_H-t.h,Math.round(s.y)));
+        }
+      });
+    }
+  }catch(e){}
+}
+function savePlanLayout(){
+  const o={};
+  PLAN.forEach(function(t){
+    const d=DEFAULT_PLAN.find(function(p){ return p.n===t.n; });
+    if(d && (d.x!==t.x || d.y!==t.y)) o[t.n]={x:t.x,y:t.y};
+  });
+  try{
+    if(Object.keys(o).length) localStorage.setItem(PLAN_KEY,JSON.stringify(o));
+    else localStorage.removeItem(PLAN_KEY);
+  }catch(e){}
+}
+function resetPlanLayout(){
+  try{ localStorage.removeItem(PLAN_KEY); }catch(e){}
+  PLAN.forEach(function(t){
+    const d=DEFAULT_PLAN.find(function(p){ return p.n===t.n; });
+    if(d){ t.x=d.x; t.y=d.y; }
+  });
+}
+
+/* ==== ГОСТИ БЕЗ БРОНИ ==== */
+function getWalkin(num,dateStr){
+  return walkins.find(function(w){ return w.table===num&&w.date===dateStr; })||null;
+}
+function walkinSit(num,dateStr){
+  if(!getWalkin(num,dateStr)){
+    walkins.push({ id:'w'+Date.now()+Math.random().toString(36).slice(2,6),
+      table:num, date:dateStr, seatedAt:Date.now() });
+  }
+  const a=getAssign(num,dateStr);
+  if(a && a.completedAt){ a.completedAt=null; }
+  saveData(); renderAll(); openTableDetail(num,dateStr);
+}
+function walkinLeave(num,dateStr){
+  walkins=walkins.filter(function(w){ return !(w.table===num&&w.date===dateStr); });
+  completeAssign(num,dateStr);
+  saveData(); renderAll(); openTableDetail(num,dateStr);
+}
+function cleanupWalkins(){
+  const t=todayStr();
+  const before=walkins.length;
+  walkins=walkins.filter(function(w){ return w.date>=t; });
+  if(walkins.length!==before) saveData();
+}
+
+/* ==== ОФИЦИАНТЫ ==== */
+function getWaiter(id){ return waiters.find(function(w){ return w.id===id; })||null; }
+function getAssign(num,dateStr){
+  return waiterAssigns.find(function(a){ return a.table===num&&a.date===dateStr; })||null;
+}
+function isAssignCompleted(a){ return !!a.completedAt || a.date < todayStr(); }
+function completeAssign(num,dateStr){
+  let changed=false;
+  waiterAssigns.forEach(function(a){
+    if(a.table===num && a.date===dateStr && !a.completedAt){ a.completedAt=Date.now(); changed=true; }
+  });
+  if(changed) saveData();
+}
+function addWaiter(){
+  const inp=document.getElementById('waiter-name');
+  const name=(inp.value||'').trim();
+  if(!name){ inp.focus(); return; }
+  if(waiters.some(function(w){ return w.name.toLowerCase()===name.toLowerCase(); })){
+    uiAlert('Официант с таким именем уже есть'); return;
+  }
+  renamingWaiterId=null; renameDraft=null; removingWaiterId=null;
+  waiters.push({id:'wt'+Date.now()+Math.random().toString(36).slice(2,5), name:name});
+  inp.value='';
+  saveData(); renderAll();
+}
+/* переименование — прямо в карточке официанта (без системных prompt) */
+let renamingWaiterId=null, renameDraft=null, removingWaiterId=null;
+function startRenameWaiter(id){
+  if(!getWaiter(id)) return;
+  if(renamingWaiterId && renamingWaiterId!==id){
+    commitRenameWaiter(renamingWaiterId);
+    if(!getWaiter(id)) return;
+  }
+  removingWaiterId=null;
+  if(renamingWaiterId===id){
+    const cur=document.getElementById('waiter-rename-'+id);
+    if(cur){ cur.focus(); cur.select(); return; }
+  }
+  renamingWaiterId=id; renameDraft=null;
+  renderWaiters();
+}
+function cancelRenameWaiter(){
+  renamingWaiterId=null; renameDraft=null;
+  renderWaiters();
+}
+function waiterRenameKey(e,id){
+  if(e.key==='Enter'){ e.preventDefault(); commitRenameWaiter(id); }
+  else if(e.key==='Escape'){ e.preventDefault(); cancelRenameWaiter(); }
+}
+function commitRenameWaiter(id){
+  const w=getWaiter(id);
+  const inp=document.getElementById('waiter-rename-'+id);
+  const name=(inp?inp.value:(renameDraft!=null?renameDraft:(w?w.name:''))).trim();
+  renamingWaiterId=null; renameDraft=null;
+  if(!w || !name || name===w.name){ renderWaiters(); return; }
+  if(waiters.some(function(x){ return x.id!==id && x.name.toLowerCase()===name.toLowerCase(); })){
+    renamingWaiterId=id; renameDraft=name;
+    renderWaiters();
+    uiAlert('Официант с таким именем уже есть');
+    return;
+  }
+  w.name=name;
+  saveData(); renderWaiters(); renderMap();
+  showToast('Официант переименован: '+name);
+}
+/* удаление — с подтверждением прямо в карточке (без системных confirm) */
+function askRemoveWaiter(id){
+  if(!getWaiter(id)) return;
+  renamingWaiterId=null; renameDraft=null;
+  removingWaiterId=id;
+  renderWaiters();
+}
+function cancelRemoveWaiter(){
+  removingWaiterId=null;
+  renderWaiters();
+}
+function removeWaiter(id){
+  const w=getWaiter(id); if(!w) return;
+  waiters=waiters.filter(function(x){ return x.id!==id; });
+  waiterAssigns=waiterAssigns.filter(function(a){ return a.waiterId!==id; });
+  if(removingWaiterId===id) removingWaiterId=null;
+  if(renamingWaiterId===id){ renamingWaiterId=null; renameDraft=null; }
+  saveData(); renderAll();
+  showToast('Официант удалён: '+w.name);
+}
+function setWaiter(num,dateStr,waiterId){
+  const a=getAssign(num,dateStr);
+  if(!waiterId){
+    waiterAssigns=waiterAssigns.filter(function(x){ return !(x.table===num&&x.date===dateStr); });
+  } else if(a){
+    a.waiterId=waiterId; a.completedAt=null;
+  } else {
+    waiterAssigns.push({id:'wa'+Date.now()+Math.random().toString(36).slice(2,5),
+      table:num, date:dateStr, waiterId:waiterId, createdAt:Date.now(), completedAt:null});
+  }
+  saveData(); renderAll(); openTableDetail(num,dateStr);
+}
+function setWaiterFromDetail(num,dateStr,waiterId){ setWaiter(num,dateStr,waiterId||''); }
+/* переносит официанта со старого стола на новый, если старый стол освободился */
+function transferWaiter(from,fromDay,to,toDay){
+  if(from===to && fromDay===toDay) return;
+  const aFrom=waiterAssigns.find(function(a){ return a.table===from&&a.date===fromDay; });
+  if(!aFrom) return;
+  const stillBusy=bookings.some(function(b){ return b.table===from&&b.date===fromDay&&!b.archived; })||!!getWalkin(from,fromDay);
+  if(stillBusy) return;
+  const aTo=waiterAssigns.find(function(a){ return a.table===to&&a.date===toDay; });
+  waiterAssigns=waiterAssigns.filter(function(a){ return a!==aFrom; });
+  if(!aTo){
+    waiterAssigns.push({id:aFrom.id, table:to, date:toDay, waiterId:aFrom.waiterId,
+      createdAt:aFrom.createdAt||Date.now(), completedAt:aFrom.completedAt||null});
+  } else if(aTo.completedAt && !isAssignCompleted(aFrom)){
+    aTo.waiterId=aFrom.waiterId; aTo.completedAt=null;
+  }
+}
+function renderWaiters(){
+  const wrap=document.getElementById('waiters-list'); if(!wrap) return;
+  /* не перерисовываем, пока открыто поле переименования или подтверждение удаления */
+  if(renamingWaiterId && document.getElementById('waiter-rename-'+renamingWaiterId)) return;
+  if(removingWaiterId && document.getElementById('waiter-remove-'+removingWaiterId)) return;
+  if(!waiters.length){
+    wrap.innerHTML='<div class="empty-state">Официантов пока нет.<br>Добавьте имя выше — затем его можно будет назначить на стол.</div>';
+    return;
+  }
+  const day=selectedDate;
+  let html='';
+  waiters.forEach(function(w){
+    const assigns=waiterAssigns.filter(function(a){ return a.waiterId===w.id&&a.date===day; });
+    const act=assigns.filter(function(a){ return !isAssignCompleted(a); }).map(function(a){ return a.table; }).sort(function(a,b){ return a-b; });
+    const done=assigns.filter(function(a){ return isAssignCompleted(a); }).map(function(a){ return a.table; }).sort(function(a,b){ return a-b; });
+    function chips(arr,cls){
+      if(!arr.length) return '<span style="opacity:.6">—</span>';
+      return arr.map(function(n){
+        return '<button class="tchip '+cls+'" type="button" onclick="openTableDetail('+n+',\''+day+'\')">'+n+'</button>';
+      }).join('');
+    }
+    const isRen=renamingWaiterId===w.id;
+    const isRem=removingWaiterId===w.id;
+    let head;
+    if(isRen){
+      const val=renameDraft!=null?renameDraft:w.name;
+      head='<div class="waiter-head">'+
+        '<input type="text" class="waiter-rename-input" id="waiter-rename-'+w.id+'" value="'+esc(val)+'" maxlength="40" autocomplete="off" oninput="renameDraft=this.value" onkeydown="waiterRenameKey(event,\''+w.id+'\')">'+
+        '<div class="waiter-actions">'+
+        '<button class="btn-icon ok" type="button" title="Сохранить" aria-label="Сохранить" onclick="commitRenameWaiter(\''+w.id+'\')">✓</button>'+
+        '<button class="btn-icon" type="button" title="Отмена" aria-label="Отмена" onclick="cancelRenameWaiter()">✕</button>'+
+        '</div></div>';
+    } else {
+      head='<div class="waiter-head"><div class="waiter-name">'+esc(w.name)+'</div>'+
+        '<div class="waiter-actions">'+
+        '<button class="btn-icon" type="button" title="Переименовать" aria-label="Переименовать" onclick="startRenameWaiter(\''+w.id+'\')">✎</button>'+
+        '<button class="btn-icon danger" type="button" title="Удалить" aria-label="Удалить" onclick="askRemoveWaiter(\''+w.id+'\')">✕</button>'+
+        '</div></div>';
+    }
+    const remBox=isRem
+      ? '<div class="waiter-confirm" id="waiter-remove-'+w.id+'">Удалить официанта «'+esc(w.name)+'»? Его столы станут без официанта.'+
+        '<div class="waiter-confirm-btns">'+
+        '<button class="btn-danger-inline" type="button" onclick="removeWaiter(\''+w.id+'\')">Удалить</button>'+
+        '<button class="btn-cancel-inline" type="button" onclick="cancelRemoveWaiter()">Отмена</button>'+
+        '</div></div>'
+      : '';
+    html+='<div class="waiter-card" data-waiter="'+w.id+'">'+head+
+      '<div class="waiter-line"><b>Активные:</b> '+chips(act,'')+'</div>'+
+      '<div class="waiter-line"><b>Завершенные:</b> '+chips(done,'done')+'</div>'+
+      remBox+
+      '</div>';
+  });
+  wrap.innerHTML=html;
+  if(renamingWaiterId){
+    const inp=document.getElementById('waiter-rename-'+renamingWaiterId);
+    if(inp){ inp.focus(); try{ inp.select(); }catch(e){} }
+  }
+}
+
+/* ==== ВРЕМЯ И ДАТЫ ==== */
+let selectedDate=todayStr();
+
+function todayStr(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function addDaysStr(iso,delta){
+  const d=new Date(iso+'T00:00:00');
+  d.setDate(d.getDate()+delta);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmtDay(iso){
+  if(!iso) return '—';
+  const d=new Date(iso+'T00:00:00');
+  return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'});
+}
+function fmtDayFull(iso){
+  if(!iso) return '—';
+  const d=new Date(iso+'T00:00:00');
+  return d.toLocaleDateString('ru-RU',{weekday:'short',day:'2-digit',month:'long'});
+}
+function bTime(b){ return new Date(b.date+'T'+b.time+':00').getTime(); }
+function bStatus(b){
+  if(b.seated) return 'seated';
+  const diff=bTime(b)-Date.now();
+  if(diff < -15*60000) return 'expired';
+  if(diff <= 2*3600000) return 'soon';
+  return 'future';
+}
+function tStatusFor(num,dateStr){
+  const active=bookings.filter(function(b){ return b.table===num&&b.date===dateStr&&!b.archived; });
+  if(getWalkin(num,dateStr)) return {color:'seated', booking:active.length?active[0]:null, walkin:true};
+  if(!active.length) return {color:'free',booking:null};
+  active.sort(function(a,b){ return bTime(a)-bTime(b); });
+  const b=active[0], st=bStatus(b);
+  if(dateStr!==todayStr()) return {color:'soon',booking:b};
+  if(st==='seated') return {color:'seated',booking:b};
+  if(st==='expired') return {color:'free',booking:b};
+  if(st==='soon') return {color:'booked',booking:b};
+  return {color:'soon',booking:b};
+}
+
+/* ==== ВЫБОР ДАТЫ НА СХЕМЕ И У ОФИЦИАНТОВ ==== */
+function syncDateBar(){
+  const t=todayStr();
+  [['map-date','date-today'],['wdate','wdate-today']].forEach(function(pair){
+    const inp=document.getElementById(pair[0]); if(inp && inp.value!==selectedDate) inp.value=selectedDate;
+    const btn=document.getElementById(pair[1]); if(btn) btn.classList.toggle('hidden', selectedDate===t);
+  });
+}
+function setSelectedDate(iso){
+  const next=iso||todayStr();
+  if(moveState && moveState.day!==next){ moveState=null; updateMoveBanner(); }
+  selectedDate=next;
+  syncDateBar();
+  renderMap();
+  renderWaiters();
+}
+function initDateBar(){
+  const pairs=[['map-date','date-prev','date-next','date-today'],['wdate','wdate-prev','wdate-next','wdate-today']];
+  pairs.forEach(function(p){
+    document.getElementById(p[0]).addEventListener('change',function(){ setSelectedDate(this.value); });
+    document.getElementById(p[1]).addEventListener('click',function(){ setSelectedDate(addDaysStr(selectedDate,-1)); });
+    document.getElementById(p[2]).addEventListener('click',function(){ setSelectedDate(addDaysStr(selectedDate,1)); });
+    document.getElementById(p[3]).addEventListener('click',function(){ setSelectedDate(todayStr()); });
+  });
+  syncDateBar();
+}
+
+/* ==== АРХИВАЦИЯ ==== */
+function archiveExpired(){
+  let changed=false;
+  for(const b of bookings){
+    if(b.archived||b.seated) continue;
+    if(Date.now()-bTime(b) > 15*60000){
+      b.archived=true; b.expiredAt=Date.now(); expired.push(Object.assign({},b)); changed=true;
+      waiterAssigns.forEach(function(a){
+        if(a.table===b.table && a.date===b.date && !a.completedAt) a.completedAt=Date.now();
+      });
+    }
+  }
+  if(changed){
+    bookings=bookings.filter(function(b){ return !b.archived; });
+    saveData();
+  }
+}
+
+/* ==== РЕНДЕР СХЕМЫ ==== */
+function setPlanRect(el,x,y,w,h){
+  el.style.left=(x/PLAN_W*100)+'%';
+  el.style.top=(y/PLAN_H*100)+'%';
+  el.style.width=(w/PLAN_W*100)+'%';
+  el.style.height=(h/PLAN_H*100)+'%';
+}
+function renderMap(){
+  if(draggingNow) return;
+  const root=document.getElementById('hall-map');
+  const prevScroll=root.querySelector('.plan-scroll');
+  const prevLeft=prevScroll?prevScroll.scrollLeft:0;
+  root.innerHTML='';
+  const scroll=document.createElement('div');
+  scroll.className='plan-scroll';
+  const plan=document.createElement('div');
+  const moving=!!moveState && moveState.day===selectedDate;
+  plan.className='plan'+(editMode?' editing':'')+(moving?' moving':'');
+  plan.dataset.plan='1';
+
+  /* перегородка между «Аригато» и Залом № 1 */
+  const divider=document.createElement('div');
+  divider.className='plan-block';
+  setPlanRect(divider,285,80,150,358);
+  plan.appendChild(divider);
+
+  /* названия залов */
+  ZONE_LABELS.forEach(function(z){
+    const t=document.createElement('div');
+    t.className='plan-zone-title';
+    t.textContent=z.text;
+    t.style.left=(z.x/PLAN_W*100)+'%';
+    t.style.top=(z.y/PLAN_H*100)+'%';
+    plan.appendChild(t);
+  });
+
+  /* сцена */
+  const stage=document.createElement('div');
+  stage.className='plan-stage';
+  stage.textContent='Сцена';
+  setPlanRect(stage,573,570,395,218);
+  plan.appendChild(stage);
+
+  /* столы */
+  PLAN.forEach(function(t){
+    const cap=CAPS[t.n]||4;
+    const st=tStatusFor(t.n, selectedDate);
+    const el=document.createElement('div');
+    el.className='table '+st.color;
+    if(moving){
+      if(t.n===moveState.from) el.classList.add('move-source');
+      else if(st.color==='free') el.classList.add('move-target');
+      else el.classList.add('move-blocked');
+    }
+    el.dataset.table=t.n;
+    setPlanRect(el,t.x,t.y,t.w,t.h);
+    el.innerHTML='<span class="num">'+t.n+'</span><span class="cap">'+cap+'</span>';
+    if(st.booking){
+      const dot=document.createElement('span');
+      dot.className='dot-ind';
+      el.appendChild(dot);
+    }
+    const a=getAssign(t.n,selectedDate);
+    const w=a&&!isAssignCompleted(a)?getWaiter(a.waiterId):null;
+    if(w && w.name){
+      const wi=document.createElement('span');
+      wi.className='waiter-ind';
+      wi.textContent=w.name.trim().charAt(0).toUpperCase();
+      el.appendChild(wi);
+    }
+    attachTableBehavior(el,t,plan);
+    plan.appendChild(el);
+  });
+
+  scroll.appendChild(plan);
+  root.appendChild(scroll);
+  applyPlanZoom();
+  scroll.scrollLeft=prevLeft;
+}
+
+/* ==== РЕДАКТИРОВАНИЕ СХЕМЫ: ПЕРЕТАСКИВАНИЕ СТОЛОВ ==== */
+let editMode=false, alignSnap=true, draggingNow=false;
+const SNAP_THRESHOLD=10, GRID_STEP=10;
+function updateAlignBtn(){
+  const b=document.getElementById('btn-align-toggle'); if(!b) return;
+  b.textContent='🧲 Выравнивание: '+(alignSnap?'вкл':'выкл');
+  b.classList.toggle('active', alignSnap);
+  b.setAttribute('aria-pressed', alignSnap?'true':'false');
+}
+function setEditMode(on){
+  if(on && moveState){ moveState=null; updateMoveBanner(); }
+  editMode=!!on;
+  const eb=document.getElementById('btn-edit-plan');
+  if(eb){
+    eb.classList.toggle('active', editMode);
+    eb.textContent=editMode?'✓ Готово':'✏️ Расставить столы';
+  }
+  ['btn-align-toggle','btn-plan-reset','edit-hint'].forEach(function(id){
+    const el=document.getElementById(id); if(el) el.classList.toggle('hidden', !editMode);
+  });
+  updateAlignBtn();
+  renderMap();
+}
+function initPlanEditor(){
+  document.getElementById('btn-edit-plan').addEventListener('click',function(){ setEditMode(!editMode); });
+  document.getElementById('btn-align-toggle').addEventListener('click',function(){
+    alignSnap=!alignSnap; updateAlignBtn();
+  });
+  document.getElementById('btn-plan-reset').addEventListener('click',function(){
+    uiConfirm('Вернуть схему к исходному расположению столов?', function(){
+      resetPlanLayout(); renderMap(); showToast('Схема сброшена');
+    }, 'Сбросить');
+  });
+  updateAlignBtn();
+}
+function snapTable(t,nx,ny){
+  const guides=[];
+  const others=PLAN.filter(function(o){ return o.n!==t.n; });
+  let bestX=null, bdx=Infinity;
+  const xEdges=[{v:nx,off:0},{v:nx+t.w/2,off:t.w/2},{v:nx+t.w,off:t.w}];
+  others.forEach(function(o){
+    [o.x,o.x+o.w/2,o.x+o.w].forEach(function(ov){
+      xEdges.forEach(function(edge){
+        const d=Math.abs(edge.v-ov);
+        if(d<=SNAP_THRESHOLD && d<bdx){ bdx=d; bestX={pos:ov,off:edge.off}; }
+      });
+    });
+  });
+  let bestY=null, bdy=Infinity;
+  const yEdges=[{v:ny,off:0},{v:ny+t.h/2,off:t.h/2},{v:ny+t.h,off:t.h}];
+  others.forEach(function(o){
+    [o.y,o.y+o.h/2,o.y+o.h].forEach(function(ov){
+      yEdges.forEach(function(edge){
+        const d=Math.abs(edge.v-ov);
+        if(d<=SNAP_THRESHOLD && d<bdy){ bdy=d; bestY={pos:ov,off:edge.off}; }
+      });
+    });
+  });
+  if(bestX){ nx=bestX.pos-bestX.off; guides.push({axis:'x',pos:bestX.pos}); }
+  else { nx=Math.round(nx/GRID_STEP)*GRID_STEP; }
+  if(bestY){ ny=bestY.pos-bestY.off; guides.push({axis:'y',pos:bestY.pos}); }
+  else { ny=Math.round(ny/GRID_STEP)*GRID_STEP; }
+  nx=Math.max(0,Math.min(PLAN_W-t.w,nx));
+  ny=Math.max(0,Math.min(PLAN_H-t.h,ny));
+  return {x:Math.round(nx),y:Math.round(ny),guides:guides};
+}
+function showGuides(st,sn){
+  st.guideEls.forEach(function(g){ g.remove(); });
+  st.guideEls=[];
+  sn.guides.forEach(function(g){
+    const d=document.createElement('div');
+    d.className='align-guide '+(g.axis==='x'?'v':'h');
+    if(g.axis==='x') d.style.left=(g.pos/PLAN_W*100)+'%'; else d.style.top=(g.pos/PLAN_H*100)+'%';
+    st.plan.appendChild(d); st.guideEls.push(d);
+  });
+}
+function attachTableBehavior(el,t,plan){
+  el.addEventListener('click',function(){
+    if(editMode) return;
+    if(moveState && handleMoveTap(t.n)) return;
+    openTableDetail(t.n);
+  });
+  if(!editMode) return;
+  el.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    e.preventDefault();
+    draggingNow=true;
+    const rect=plan.getBoundingClientRect();
+    const st={ pid:e.pointerId, el:el, t:t, rect:rect, plan:plan,
+      startX:e.clientX, startY:e.clientY, origX:t.x, origY:t.y, moved:false, guideEls:[] };
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    el.classList.add('dragging');
+    function move(ev){
+      if(ev.pointerId!==st.pid) return;
+      const dx=(ev.clientX-st.startX)*PLAN_W/st.rect.width;
+      const dy=(ev.clientY-st.startY)*PLAN_H/st.rect.height;
+      if(Math.abs(ev.clientX-st.startX)>3 || Math.abs(ev.clientY-st.startY)>3) st.moved=true;
+      let nx=Math.max(0,Math.min(PLAN_W-t.w, st.origX+dx));
+      let ny=Math.max(0,Math.min(PLAN_H-t.h, st.origY+dy));
+      if(alignSnap){
+        const sn=snapTable(t,nx,ny);
+        nx=sn.x; ny=sn.y;
+        showGuides(st,sn);
+      } else {
+        nx=Math.round(nx); ny=Math.round(ny);
+        showGuides(st,{guides:[]});
+      }
+      t.x=nx; t.y=ny;
+      setPlanRect(el,t.x,t.y,t.w,t.h);
+    }
+    function up(ev){
+      if(ev.pointerId!==st.pid) return;
+      el.removeEventListener('pointermove',move);
+      el.removeEventListener('pointerup',up);
+      el.removeEventListener('pointercancel',up);
+      el.classList.remove('dragging');
+      st.guideEls.forEach(function(g){ g.remove(); });
+      try{ el.releasePointerCapture(st.pid); }catch(err){}
+      draggingNow=false;
+      if(st.moved){ savePlanLayout(); }
+    }
+    el.addEventListener('pointermove',move);
+    el.addEventListener('pointerup',up);
+    el.addEventListener('pointercancel',up);
+  });
+}
+
+/* ==== МАСШТАБ СХЕМЫ ==== */
+let zoom=1;
+const ZOOM_MIN=0.5, ZOOM_MAX=2.5, ZOOM_STEP=0.25;
+
+function planScrollEl(){ return document.querySelector('#hall-map .plan-scroll'); }
+function updateZoomBtns(){
+  const inB=document.getElementById('zoom-in'), outB=document.getElementById('zoom-out');
+  if(inB) inB.disabled=zoom>=ZOOM_MAX-0.001;
+  if(outB) outB.disabled=zoom<=ZOOM_MIN+0.001;
+}
+function applyPlanZoom(){
+  const sc=planScrollEl(); if(!sc) return;
+  const plan=sc.querySelector('.plan'); if(!plan) return;
+  /* ширина в % тянется за экраном, min-width не даёт схеме стать меньше 980px*zoom (телефон) */
+  plan.style.width=(zoom*100)+'%';
+  plan.style.minWidth=Math.round(980*zoom)+'px';
+  plan.style.maxWidth=Math.round(1400*zoom)+'px';
+  const lbl=document.getElementById('zoom-pct');
+  if(lbl) lbl.textContent=Math.round(zoom*100)+'%';
+  updateZoomBtns();
+}
+function setZoom(z){
+  const sc=planScrollEl(); if(!sc) return;
+  const plan=sc.querySelector('.plan'); if(!plan) return;
+  const oldW=plan.getBoundingClientRect().width||1;
+  const ratio=(sc.scrollLeft+sc.clientWidth/2)/oldW;
+  zoom=Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(z*100)/100));
+  applyPlanZoom();
+  const newW=plan.getBoundingClientRect().width;
+  sc.scrollLeft=Math.max(0, ratio*newW - sc.clientWidth/2);
+}
+function keepCenterOnResize(){
+  const sc=planScrollEl(); if(!sc||!sc.clientWidth) return;
+  const plan=sc.querySelector('.plan'); if(!plan) return;
+  const oldW=plan.getBoundingClientRect().width||1;
+  const ratio=(sc.scrollLeft+sc.clientWidth/2)/oldW;
+  applyPlanZoom();
+  const newW=plan.getBoundingClientRect().width;
+  sc.scrollLeft=Math.max(0, ratio*newW - sc.clientWidth/2);
+}
+function initZoomControls(){
+  document.getElementById('zoom-in').addEventListener('click',function(){ setZoom(zoom+ZOOM_STEP); });
+  document.getElementById('zoom-out').addEventListener('click',function(){ setZoom(zoom-ZOOM_STEP); });
+  document.getElementById('zoom-pct').addEventListener('click',function(){ setZoom(1); });
+  window.addEventListener('resize', keepCenterOnResize);
+}
+
+/* ==== СПИСКИ ==== */
+function fmtDate(iso){
+  const d=new Date(iso);
+  return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+let swipeState=null, openSwipeCard=null, swipingNow=false;
+const SWIPE_W=112;
+function closeOpenSwipe(){
+  if(openSwipeCard){
+    openSwipeCard.style.transform='';
+    openSwipeCard.dataset.open='0';
+    openSwipeCard=null;
+  }
+}
+function attachSwipe(card){
+  card.dataset.open='0';
+  card.dataset.suppress='0';
+  card.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    if(swipeState) return;
+    swipeState={ card:card, id:e.pointerId, startX:e.clientX, startY:e.clientY,
+      base: card.dataset.open==='1' ? -SWIPE_W : 0, tx:0, horiz:null, moved:false };
+  });
+  card.addEventListener('pointermove',function(e){
+    const st=swipeState;
+    if(!st || st.card!==card || st.id!==e.pointerId) return;
+    const dx=e.clientX-st.startX, dy=e.clientY-st.startY;
+    if(st.horiz===null){
+      if(Math.abs(dx)<7 && Math.abs(dy)<7) return;
+      st.horiz=Math.abs(dx)>Math.abs(dy)*1.2;
+      if(st.horiz){
+        if(openSwipeCard && openSwipeCard!==card) closeOpenSwipe();
+        swipingNow=true;
+        try{ card.setPointerCapture(e.pointerId); }catch(err){}
+      }
+    }
+    if(!st.horiz) return;
+    st.moved=true;
+    let tx=st.base+dx;
+    if(tx>0) tx=tx*0.25;
+    if(tx<-SWIPE_W-24) tx=-SWIPE_W-24+(tx+SWIPE_W+24)*0.25;
+    st.tx=tx;
+    card.style.transition='none';
+    card.style.transform='translateX('+tx+'px)';
+  });
+  function finish(e){
+    const st=swipeState;
+    if(!st || st.card!==card || st.id!==e.pointerId) return;
+    swipeState=null;
+    try{ card.releasePointerCapture(e.pointerId); }catch(err){}
+    if(!st.horiz){ swipingNow=false; return; }
+    card.style.transition='';
+    if(st.tx < -SWIPE_W*0.45){
+      openSwipeCard=card;
+      card.dataset.open='1';
+      card.style.transform='translateX('+(-SWIPE_W)+'px)';
+    } else {
+      if(openSwipeCard===card) openSwipeCard=null;
+      card.dataset.open='0';
+      card.style.transform='';
+    }
+    if(st.moved){
+      card.dataset.suppress='1';
+      setTimeout(function(){ card.dataset.suppress='0'; }, 80);
+    }
+    swipingNow=false;
+  }
+  card.addEventListener('pointerup',finish);
+  card.addEventListener('pointercancel',finish);
+  card.addEventListener('click',function(e){
+    if(card.dataset.suppress==='1'){ e.stopPropagation(); e.preventDefault(); }
+  },true);
+}
+document.addEventListener('pointerdown',function(e){
+  if(!openSwipeCard) return;
+  const wrap=openSwipeCard.closest('.swipe-wrap');
+  if(wrap && wrap.contains(e.target)) return;
+  closeOpenSwipe();
+},true);
+
+function renderBookings(){
+  if(swipingNow) return;
+  const wrap=document.getElementById('bookings-list');
+  const list=bookings.filter(function(b){ return !b.archived; });
+  openSwipeCard=null;
+  if(!list.length){ wrap.innerHTML='<div class="empty-state">Активных броней нет</div>'; return; }
+  list.sort(function(a,b){ return bTime(a)-bTime(b); });
+  wrap.innerHTML='';
+  list.forEach(function(b){
+    const st=bStatus(b);
+    const pill=st==='future'?'soon':st;
+    const label=st==='seated'?'Сидят':st==='soon'?'Скоро':'Бронь';
+    const sw=document.createElement('div');
+    sw.className='swipe-wrap';
+    const actions=document.createElement('div');
+    actions.className='swipe-actions';
+    const cancelBtn=document.createElement('button');
+    cancelBtn.type='button';
+    cancelBtn.className='swipe-cancel';
+    cancelBtn.innerHTML='✕<br>Отменить';
+    actions.appendChild(cancelBtn);
+    const card=document.createElement('div');
+    card.className='booking-card '+(st==='seated'?'seated':'');
+    card.innerHTML='<div class="info"><div class="name">Стол '+b.table+' · '+esc(b.name||'Без имени')+
+      '</div><div class="meta">'+fmtDayFull(b.date)+' · '+esc(b.people)+' чел. · '+esc(b.deposit||'—')+
+      (b.phone?' · '+esc(b.phone):'')+
+      ' · <span class="status-pill '+pill+'">'+label+'</span></div></div>'+
+      '<div class="time-badge">'+esc(b.time)+'</div>'+
+      '<div class="actions"><button class="btn-icon check '+(b.seated?'done':'')+'">✓</button></div>';
+    card.querySelector('.check').addEventListener('click',function(e){
+      e.stopPropagation(); toggleSeated(b.id);
+    });
+    card.addEventListener('click',function(){
+      closeOpenSwipe();
+      openTableDetail(b.table, b.date);
+    });
+    attachSwipe(card);
+    cancelBtn.addEventListener('click',function(e){
+      e.stopPropagation();
+      closeOpenSwipe();
+      quickCancelBooking(b.id);
+    });
+    sw.appendChild(actions);
+    sw.appendChild(card);
+    wrap.appendChild(sw);
+  });
+}
+function renderExpired(){
+  const wrap=document.getElementById('expired-list');
+  if(!expired.length){ wrap.innerHTML='<div class="empty-state">Слетевших броней нет</div>'; return; }
+  wrap.innerHTML='';
+  expired.slice().reverse().forEach(function(b){
+    const card=document.createElement('div');
+    card.className='booking-card';
+    card.style.borderLeftColor='var(--muted)';
+    card.innerHTML='<div class="info"><div class="name">Стол '+b.table+' · '+esc(b.name||'Без имени')+
+      '</div><div class="meta">'+esc(b.people)+' чел. · '+fmtDay(b.date)+' '+esc(b.time)+' · не пришли</div></div>'+
+      '<div class="actions"><button class="btn-icon">✕</button></div>';
+    card.querySelector('.btn-icon').addEventListener('click',function(){
+      hardDeleteExpired(b.id);
+    });
+    wrap.appendChild(card);
+  });
+}
+
+/* ==== ДЕЙСТВИЯ ==== */
+function toggleSeated(id){
+  const b=bookings.find(function(x){ return x.id===id; }); if(!b) return;
+  b.seated=!b.seated; saveData(); renderAll();
+}
+function deleteBooking(id){
+  uiConfirm('Удалить бронь?', function(){
+    bookings=bookings.filter(function(x){ return x.id!==id; }); saveData(); renderAll();
+    showToast('Бронь удалена');
+  }, 'Удалить');
+}
+function quickCancelBooking(id){
+  const idx=bookings.findIndex(function(b){ return b.id===id; });
+  if(idx<0) return;
+  const b=bookings[idx];
+  bookings.splice(idx,1);
+  saveData(); renderAll();
+  showToast('Бронь отменена: стол '+b.table+(b.name?' · '+b.name:''),'Вернуть',function(){
+    bookings.splice(Math.min(idx,bookings.length),0,b);
+    saveData(); renderAll();
+    showToast('Бронь возвращена');
+  },6000);
+}
+function hardDeleteExpired(id){
+  expired=expired.filter(function(x){ return x.id!==id; }); saveData(); renderAll();
+}
+
+/* ==== ВНУТРЕННИЕ ДИАЛОГИ (вместо системных confirm/alert) ==== */
+let uiConfirmCb=null;
+function uiConfirm(text, onOk, okLabel, cancelLabel){
+  const ov=document.getElementById('overlay-confirm'); if(!ov) return;
+  document.getElementById('confirm-text').textContent=text;
+  const ok=document.getElementById('btn-confirm-ok');
+  const cancel=document.getElementById('btn-confirm-cancel');
+  ok.textContent=okLabel||'OK';
+  cancel.textContent=cancelLabel||'Отмена';
+  const hasCb=typeof onOk==='function';
+  uiConfirmCb=hasCb?onOk:null;
+  cancel.style.display=hasCb?'':'none';
+  ov.classList.add('open');
+}
+function uiAlert(text, okLabel){ uiConfirm(text, null, okLabel||'Понятно'); }
+function closeConfirm(){
+  const ov=document.getElementById('overlay-confirm'); if(ov) ov.classList.remove('open');
+  uiConfirmCb=null;
+}
+
+/* ==== TOAST ==== */
+let toastTimer=null;
+function hideToast(){
+  document.getElementById('toast').classList.remove('show');
+  if(toastTimer){ clearTimeout(toastTimer); toastTimer=null; }
+}
+function showToast(text, actionLabel, action, ms){
+  const t=document.getElementById('toast');
+  const txt=document.getElementById('toast-text');
+  const btn=document.getElementById('toast-btn');
+  txt.textContent=text;
+  if(toastTimer){ clearTimeout(toastTimer); toastTimer=null; }
+  if(actionLabel && action){
+    btn.textContent=actionLabel;
+    btn.style.display='';
+    btn.onclick=function(){ hideToast(); try{ action(); }catch(e){} };
+  } else {
+    btn.onclick=null;
+    btn.style.display='none';
+  }
+  t.classList.add('show');
+  toastTimer=setTimeout(hideToast, ms||3500);
+}
+
+/* ==== ПЕРЕСАДИТЬ ЗА ДРУГОЙ СТОЛ: ВЫБОР СВОБОДНОГО СТОЛА ПРЯМО НА СХЕМЕ ==== */
+let moveState=null; /* { from, day } — режим выбора нового стола на схеме */
+function updateMoveBanner(){
+  const b=document.getElementById('move-banner'); if(!b) return;
+  if(moveState){
+    const txt=document.getElementById('move-banner-text');
+    if(txt) txt.textContent='🔁 Пересадить со стола '+moveState.from+' ('+fmtDay(moveState.day)+'): нажмите на подсвеченный свободный стол';
+    b.classList.remove('hidden');
+  } else {
+    b.classList.add('hidden');
+  }
+}
+function startMoveMode(num, day){
+  const d=day||selectedDate;
+  const busy=bookings.some(function(b){ return b.table===num&&b.date===d&&!b.archived; })||!!getWalkin(num,d);
+  if(!busy){ showToast('Со стола '+num+' некого пересаживать'); return; }
+  closeOverlay('overlay-detail');
+  if(editMode) setEditMode(false);
+  moveState={ from:num, day:d };
+  selectedDate=d;
+  syncDateBar();
+  setActiveTab('map');
+  updateMoveBanner();
+  renderMap();
+  renderWaiters();
+  const src=document.querySelector('#hall-map .table[data-table="'+num+'"]');
+  if(src && src.scrollIntoView){
+    try{ src.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' }); }
+    catch(e){ try{ src.scrollIntoView(); }catch(err){} }
+  }
+  showToast('Нажмите на свободный стол, чтобы пересадить гостей со стола '+num, null, null, 4000);
+}
+function cancelMoveMode(silent){
+  if(!moveState) return;
+  moveState=null;
+  updateMoveBanner();
+  renderMap();
+  if(!silent) showToast('Пересадка отменена');
+}
+function openMoveTable(num, day){ startMoveMode(num, day); }
+function handleMoveTap(num){
+  if(!moveState) return false;
+  const st=moveState;
+  if(num===st.from){ showToast('Это стол, откуда пересаживаем — выберите свободный'); return true; }
+  const ts=tStatusFor(num, st.day);
+  if(ts.color!=='free'){
+    showToast('Стол '+num+' занят — выберите свободный стол');
+    return true;
+  }
+  doMoveTableTo(st.from, st.day, num);
+  return true;
+}
+function moveTableTo(from,day,to){
+  if(from===to) return;
+  const hasTarget=bookings.some(function(b){ return b.table===to&&b.date===day&&!b.archived; })||!!getWalkin(to,day);
+  if(hasTarget){
+    uiConfirm('Стол '+to+' уже занят. Всё равно пересадить?', function(){
+      doMoveTableTo(from,day,to);
+    }, 'Пересадить');
+    return;
+  }
+  doMoveTableTo(from,day,to);
+}
+function doMoveTableTo(from,day,to){
+  if(from===to) return;
+  let moved=false;
+  bookings.forEach(function(b){
+    if(b.table===from && b.date===day && !b.archived){ b.table=to; moved=true; }
+  });
+  const w=getWalkin(from,day);
+  if(w){
+    const tw=getWalkin(to,day);
+    if(tw){ walkins=walkins.filter(function(x){ return x!==w; }); }
+    else { w.table=to; }
+    moved=true;
+  }
+  if(!moved){
+    moveState=null; updateMoveBanner(); renderMap();
+    return;
+  }
+  transferWaiter(from,day,to,day);
+  saveData();
+  moveState=null;
+  updateMoveBanner();
+  renderAll();
+  showToast('Пересажено: стол '+from+' → стол '+to);
+}
+
+/* ==== ДЕТАЛИ СТОЛА ==== */
+function openTableDetail(num, dateStr){
+  const day=dateStr||selectedDate;
+  const content=document.getElementById('detail-content');
+  const active=bookings.filter(function(b){ return b.table===num&&b.date===day&&!b.archived; });
+  const walkin=getWalkin(num,day);
+  let html='<h2>Стол '+num+' · '+(CAPS[num]||4)+' чел.</h2>'+
+    '<div class="detail-sub">'+fmtDayFull(day)+'</div>';
+
+  /* официант */
+  const wA=getAssign(num,day);
+  const curW=(wA && !isAssignCompleted(wA) && getWaiter(wA.waiterId)) ? getWaiter(wA.waiterId) : null;
+  html+='<div class="detail-section-title">Официант</div>';
+  if(waiters.length){
+    html+='<div class="chips">'+waiters.map(function(w){
+      return '<button class="chip'+(curW&&curW.id===w.id?' active':'')+'" type="button" onclick="setWaiterFromDetail('+num+',\''+day+'\',\''+w.id+'\')">'+esc(w.name)+'</button>';
+    }).join('')+(curW?'<button class="chip" type="button" onclick="setWaiterFromDetail('+num+',\''+day+'\',\'\')">Без официанта</button>':'')+'</div>';
+  } else {
+    html+='<div class="waiter-empty">Официантов пока нет — добавьте во вкладке «Официанты».</div>';
+  }
+
+  if(!active.length){
+    html+='<div class="empty-state">'+(walkin?'Гости сидят (без брони)':'Стол свободен')+'</div>'+
+      '<button class="btn-primary" type="button" onclick="openNewBooking('+num+',\''+day+'\')">＋ Новая бронь</button>';
+  } else {
+    active.sort(function(a,b){ return bTime(a)-bTime(b); });
+    active.forEach(function(b){
+      html+='<div class="detail-card">'+
+        '<div style="font-weight:700;font-size:16px;margin-bottom:6px">'+esc(b.name||'Без имени')+'</div>'+
+        '<div class="detail-row"><span class="lbl">Дата</span><span class="val">'+fmtDay(b.date)+'</span></div>'+
+        '<div class="detail-row"><span class="lbl">Время</span><span class="val">'+esc(b.time)+'</span></div>'+
+        '<div class="detail-row"><span class="lbl">Человек</span><span class="val">'+esc(b.people)+'</span></div>'+
+        '<div class="detail-row"><span class="lbl">Депозит</span><span class="val">'+esc(b.deposit||'—')+'</span></div>';
+      if(b.phone){
+        html+='<div class="detail-row"><span class="lbl">Телефон</span><span class="val"><a class="phone-link" href="'+esc(phoneHref(b.phone))+'">'+esc(b.phone)+'</a></span></div>';
+      }
+      if(b.phone && phoneDigits(b.phone).length>=10){
+        html+='<div class="contact-btns">'+
+          '<a class="btn-contact call" href="'+esc(phoneHref(b.phone))+'">📞 Позвонить</a>'+
+          '<a class="btn-contact wa" href="'+esc(waHref(b))+'" target="_blank" rel="noopener">WhatsApp</a>'+
+          '</div>';
+      }
+      html+='<button class="btn-primary" type="button" style="background:'+(b.seated?'var(--green-dim)':'var(--red)')+';'+(b.seated?'color:var(--leave-text);':'')+'margin-top:10px" '+
+        'onclick="toggleSeated(\''+b.id+'\');closeOverlay(\'overlay-detail\')">'+
+        (b.seated?'✓ Гости сидят (снять)':'✓ Гости пришли')+'</button>'+
+        '<button class="btn-secondary" type="button" onclick="openEditBooking(\''+b.id+'\')">✎ Редактировать</button>'+
+        '<button class="btn-danger" type="button" onclick="deleteBooking(\''+b.id+'\');closeOverlay(\'overlay-detail\')">Отменить бронь</button>'+
+        '</div>';
+    });
+    if(walkin){
+      html+='<div class="detail-card" style="font-weight:700;font-size:15px">Гости сидят без брони</div>';
+    }
+    html+='<button class="btn-secondary" type="button" onclick="openNewBooking('+num+',\''+day+'\')">＋ Ещё бронь</button>';
+  }
+  if(active.length || walkin){
+    html+='<button class="btn-secondary" type="button" onclick="openMoveTable('+num+',\''+day+'\')">🔁 Пересадить за другой стол</button>';
+  }
+  if(walkin){
+    html+='<button class="btn-primary btn-leave" type="button" onclick="walkinLeave('+num+',\''+day+'\')">✓ Гости ушли</button>';
+  } else {
+    html+='<button class="btn-secondary" type="button" onclick="walkinSit('+num+',\''+day+'\')">Гости сели без брони</button>';
+  }
+  content.innerHTML=html;
+  document.getElementById('overlay-detail').classList.add('open');
+}
+
+/* ==== ФОРМА ==== */
+function fillSelect(){
+  const sel=document.getElementById('inp-table');
+  sel.innerHTML='';
+  Object.keys(CAPS).map(Number).sort(function(a,b){ return a-b; }).forEach(function(n){
+    const o=document.createElement('option');
+    o.value=n; o.textContent='Стол '+n+' ('+CAPS[n]+' чел.)';
+    sel.appendChild(o);
+  });
+}
+function openNewBooking(preselect, dateStr){
+  closeOverlay('overlay-detail');
+  document.getElementById('new-title').textContent='Новая бронь';
+  document.getElementById('edit-id').value='';
+  fillSelect();
+  if(preselect) document.getElementById('inp-table').value=preselect;
+  const day=dateStr||selectedDate||todayStr();
+  document.getElementById('inp-date').value=day;
+  const d=new Date(Date.now()+3600000);
+  document.getElementById('inp-time').value=day===todayStr()
+    ? String(d.getHours()).padStart(2,'0')+':'+String(Math.floor(d.getMinutes()/15)*15).padStart(2,'0')
+    : '19:00';
+  document.getElementById('inp-name').value='';
+  document.getElementById('inp-phone').value='';
+  document.getElementById('inp-people').value=CAPS[preselect]||2;
+  document.getElementById('inp-deposit').value='';
+  document.getElementById('overlay-new').classList.add('open');
+}
+function openEditBooking(id){
+  const b=bookings.find(function(x){ return x.id===id; }); if(!b) return;
+  closeOverlay('overlay-detail');
+  document.getElementById('new-title').textContent='Редактировать';
+  document.getElementById('edit-id').value=b.id;
+  fillSelect();
+  document.getElementById('inp-table').value=b.table;
+  document.getElementById('inp-date').value=b.date;
+  document.getElementById('inp-name').value=b.name||'';
+  document.getElementById('inp-people').value=b.people;
+  document.getElementById('inp-time').value=b.time;
+  document.getElementById('inp-phone').value=b.phone||'';
+  document.getElementById('inp-deposit').value=b.deposit||'';
+  document.getElementById('overlay-new').classList.add('open');
+}
+function saveForm(){
+  const editId=document.getElementById('edit-id').value;
+  const table=parseInt(document.getElementById('inp-table').value,10);
+  const name=document.getElementById('inp-name').value.trim();
+  const phone=document.getElementById('inp-phone').value.trim();
+  const people=parseInt(document.getElementById('inp-people').value,10)||1;
+  const date=document.getElementById('inp-date').value;
+  const time=document.getElementById('inp-time').value;
+  const deposit=document.getElementById('inp-deposit').value.trim();
+  if(!date){ uiAlert('Укажите дату'); return; }
+  if(!time){ uiAlert('Укажите время'); return; }
+
+  const cand=new Date(date+'T'+time+':00');
+  const existing=editId?bookings.find(function(b){ return b.id===editId; }):null;
+  if(!(existing&&existing.seated) && cand.getTime() < Date.now()-15*60000){
+    uiAlert('Это время уже прошло. Выберите другую дату или время.');
+    return;
+  }
+
+  if(editId){
+    const b=existing;
+    if(b){
+      const oldTable=b.table, oldDate=b.date;
+      const moved=(b.date!==date||b.time!==time);
+      b.table=table; b.name=name; b.phone=phone; b.people=people; b.time=time; b.deposit=deposit; b.date=date;
+      if(moved){ delete b.notified120; delete b.notified30; }
+      if(oldTable!==table || oldDate!==date){ saveData(); transferWaiter(oldTable,oldDate,table,date); }
+    }
+  } else {
+    bookings.push({ id:'b'+Date.now()+Math.random().toString(36).slice(2,6),
+      table:table, name:name, phone:phone, people:people, time:time, deposit:deposit,
+      date:date, seated:false, archived:false, createdAt:Date.now() });
+    selectedDate=date;
+    syncDateBar();
+  }
+  saveData(); closeOverlay('overlay-new'); renderAll(); checkNotifications();
+}
+
+/* ==== УВЕДОМЛЕНИЯ (за 2 часа и за 30 минут до брони) ==== */
+function notificationsEnabled(){
+  try{
+    return ('Notification' in window) && Notification.permission==='granted' && localStorage.getItem(NK)!=='0';
+  }catch(e){ return false; }
+}
+function updateBellBtn(){
+  const b=document.getElementById('btn-notify'); if(!b) return;
+  const has=('Notification' in window);
+  b.classList.toggle('hidden', !has);
+  const on=notificationsEnabled();
+  b.textContent=on?'🔔':'🔕';
+  b.classList.toggle('on',on);
+  const t=on?'Уведомления о бронях включены':'Уведомления о бронях выключены';
+  b.title=t; b.setAttribute('aria-label',t);
+}
+async function sendNotification(title, body, tag){
+  try{
+    if(!('Notification' in window) || Notification.permission!=='granted') return false;
+    const opts={ body:body, icon:'icon-192.png', badge:'icon-192.png',
+      tag:tag||('hmelburg-'+Date.now()), renotify:true, vibrate:[200,100,200], data:{ url:'./index.html' } };
+    if('serviceWorker' in navigator){
+      try{
+        const reg=await navigator.serviceWorker.getRegistration();
+        if(reg && reg.showNotification){ await reg.showNotification(title,opts); return true; }
+      }catch(err){}
+    }
+    new Notification(title, opts);
+    return true;
+  }catch(e){ return false; }
+}
+async function toggleNotifications(){
+  if(!('Notification' in window)){ uiAlert('Этот браузер не поддерживает уведомления.'); return; }
+  if(notificationsEnabled()){
+    try{ localStorage.setItem(NK,'0'); }catch(e){}
+    updateBellBtn();
+    showToast('Уведомления выключены');
+    return;
+  }
+  if(Notification.permission==='denied'){
+    uiAlert('Уведомления запрещены в настройках браузера.\nРазрешите уведомления для этого сайта/приложения (значок замка рядом с адресом или настройки приложения) и нажмите на колокольчик снова.');
+    return;
+  }
+  let perm=Notification.permission;
+  if(perm!=='granted'){
+    try{ perm=await Notification.requestPermission(); }catch(e){ perm='denied'; }
+  }
+  if(perm==='granted'){
+    try{ localStorage.setItem(NK,'1'); }catch(e){}
+    updateBellBtn();
+    await sendNotification('Уведомления включены','Напомним о брони за 2 часа и за 30 минут. Приложение должно быть открыто или запущено в фоне.','hmelburg-test');
+    checkNotifications();
+  } else {
+    uiAlert('Разрешение на уведомления не выдано.\nВключите уведомления для этого сайта в настройках браузера.');
+  }
+}
+let notifyBusy=false;
+function checkNotifications(){
+  if(notifyBusy) return;
+  if(!notificationsEnabled()) return;
+  const now=Date.now();
+  let changed=false;
+  const toSend=[];
+  bookings.forEach(function(b){
+    if(b.archived||b.seated) return;
+    const diff=bTime(b)-now;
+    if(diff<=0) return;
+    const mins=diff/60000;
+    const who=(b.name?b.name+', ':'')+'ждём в '+b.time+' · '+b.people+' чел.'+(b.phone?' · '+b.phone:'');
+    if(mins<=30){
+      if(!b.notified30){
+        b.notified30=true; b.notified120=true; changed=true;
+        toSend.push({title:'Стол '+b.table+' · бронь через '+Math.max(1,Math.round(mins))+' мин.', body:who, tag:'b-'+b.id+'-30'});
+      }
+    } else if(mins<=120){
+      if(!b.notified120){
+        b.notified120=true; changed=true;
+        toSend.push({title:'Стол '+b.table+' · бронь через 2 часа', body:who, tag:'b-'+b.id+'-120'});
+      }
+    }
+  });
+  if(changed) saveData();
+  if(!toSend.length) return;
+  notifyBusy=true;
+  Promise.all(toSend.map(function(n){ return sendNotification(n.title,n.body,n.tag); }))
+    .catch(function(){})
+    .then(function(){ notifyBusy=false; });
+}
+
+/* ==== ТЕМА (тёмная / светлая) ==== */
+let currentTheme='dark';
+function applyTheme(theme){
+  document.documentElement.dataset.theme=theme;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', theme==='light' ? '#f1f2f7' : '#12121a');
+  const b=document.getElementById('btn-theme');
+  if(b){
+    b.textContent=theme==='light'?'🌙':'☀️';
+    const t=theme==='light'?'Тёмная тема':'Светлая тема';
+    b.title=t; b.setAttribute('aria-label',t);
+  }
+}
+function initTheme(){
+  let saved=null;
+  try{ saved=localStorage.getItem(THK); }catch(e){}
+  currentTheme=(saved==='light'||saved==='dark')?saved:'dark';
+  applyTheme(currentTheme);
+  const b=document.getElementById('btn-theme');
+  if(b) b.addEventListener('click',function(){
+    currentTheme=currentTheme==='light'?'dark':'light';
+    try{ localStorage.setItem(THK,currentTheme); }catch(e){}
+    applyTheme(currentTheme);
+  });
+}
+
+/* ==== PWA: УСТАНОВКА И SERVICE WORKER ==== */
+let deferredInstallPrompt=null;
+function isStandalone(){
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone===true;
+}
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent||''); }
+function updateInstallBtn(){
+  const b=document.getElementById('btn-install'); if(!b) return;
+  const show=!isStandalone() && (!!deferredInstallPrompt || isIOS());
+  b.classList.toggle('hidden', !show);
+}
+async function doInstall(){
+  if(deferredInstallPrompt){
+    try{ deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; }catch(e){}
+    deferredInstallPrompt=null; updateInstallBtn();
+    return;
+  }
+  if(isIOS()){
+    uiAlert('Установка на iPhone/iPad:\n1. Откройте сайт в Safari.\n2. Нажмите «Поделиться» (квадрат со стрелкой вверх).\n3. Выберите «На экран «Домой»».\n4. Нажмите «Добавить».');
+    return;
+  }
+  uiAlert('Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран».');
+}
+function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  const host=location.hostname;
+  if(!(location.protocol==='https:' || host==='localhost' || host==='127.0.0.1' || host==='[::1]')) return;
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+
+/* ==== ОБЩЕЕ ==== */
+function renderAll(){
+  archiveExpired();
+  cleanupWalkins();
+  syncDateBar();
+  if(!draggingNow) renderMap();
+  renderBookings();
+  renderExpired();
+  renderWaiters();
+  document.getElementById('badge-active').textContent=bookings.filter(function(b){ return !b.archived; }).length;
+  document.getElementById('badge-expired').textContent=expired.length;
+  updateBellBtn();
+}
+function closeOverlay(id){ document.getElementById(id).classList.remove('open'); }
+
+function setActiveTab(view){
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t.dataset.view===view); });
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('active', v.id==='view-'+view); });
+  if(view==='map') keepCenterOnResize();
+  if(view==='waiters') renderWaiters();
+}
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    const v=tab.dataset.view;
+    if(v!=='map' && moveState) cancelMoveMode(true);
+    setActiveTab(v);
+  });
+});
+document.getElementById('btn-move-cancel').addEventListener('click',function(){ cancelMoveMode(); });
+document.getElementById('btn-save-new').addEventListener('click',saveForm);
+document.getElementById('btn-confirm-ok').addEventListener('click',function(){
+  const cb=uiConfirmCb; closeConfirm();
+  if(cb){ try{ cb(); }catch(e){} }
+});
+document.getElementById('btn-confirm-cancel').addEventListener('click',closeConfirm);
+document.querySelectorAll('.overlay').forEach(function(ov){
+  ov.addEventListener('click',function(e){
+    if(e.target!==ov) return;
+    if(ov.id==='overlay-confirm') closeConfirm(); else ov.classList.remove('open');
+  });
+});
+document.getElementById('btn-add-waiter').addEventListener('click',addWaiter);
+document.getElementById('waiter-name').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){ e.preventDefault(); addWaiter(); }
+});
+document.getElementById('btn-notify').addEventListener('click',toggleNotifications);
+document.getElementById('btn-install').addEventListener('click',doInstall);
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault(); deferredInstallPrompt=e; updateInstallBtn();
+});
+window.addEventListener('appinstalled',function(){
+  deferredInstallPrompt=null; updateInstallBtn(); showToast('Приложение установлено');
+});
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden){ updateClock(); renderAll(); checkNotifications(); }
+});
+
+function updateClock(){
+  const d=new Date();
+  document.getElementById('clock').textContent=
+    String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+
+loadPlanLayout();
+registerSW();
+initTheme();
+initDateBar();
+initZoomControls();
+initPlanEditor();
+updateClock();
+renderAll();
+updateInstallBtn();
+checkNotifications();
+setInterval(function(){ updateClock(); renderAll(); checkNotifications(); },15000);
+setInterval(updateClock,1000);
+</script>
+</body>
+</html>
