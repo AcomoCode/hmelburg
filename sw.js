@@ -1,5 +1,5 @@
 /* Service worker приложения «Брони столов»: офлайн-кеш и уведомления */
-const CACHE = 'hmelburg-tables-v1';
+const CACHE = 'hmelburg-tables-v2';
 const ASSETS = [
   './',
   './index.html',
