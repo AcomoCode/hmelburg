@@ -13,6 +13,7 @@
   Статусы столов и броней привязаны к дате (`tStatusFor(num, dateStr)`).
 - Масштаб схемы: панель внизу справа — `+`, процент (тап = сброс к 100%), `−`; шаг 25%, диапазон 50%–250% (`ZOOM_MIN=0.5`, `ZOOM_MAX=2.5`, `ZOOM_STEP=0.25`).
   `applyPlanZoom()` задаёт `.plan` ширину в % (`zoom*100%`), `min-width: 980px*zoom`, `max-width: 1400px*zoom`.
+  Начальный масштаб — `initialZoom()`: в установленном PWA (`isStandalone()`) и на узких экранах (`innerWidth < 700`) сразу 50% (`ZOOM_MIN`), на десктопе в браузере — 100%.
 - Брони: `localStorage` `table_bookings_v1` (активные), `table_expired_v1` (архив/слетевшие). Поля брони: `id, table, name, phone, people, time, deposit, date, seated, archived, createdAt, notified120?, notified30?`.
 - «Гости сели без брони»: `table_walkins_v1` — `{id, table, date, seatedAt}`; кнопка «Гости сели без брони» ↔ «✓ Гости ушли» (`.btn-leave`), стол получает класс `seated` (красный).
 - Свайп влево по карточке брони (вкладка «Брони») открывает кнопку «Отменить»; отмена быстрая, с тостом «Вернуть» (6 сек). Реализация: `.swipe-wrap` + `attachSwipe(card)` (Pointer Events), `quickCancelBooking(id)`, `showToast()`.

@@ -1101,8 +1101,15 @@ function attachTableBehavior(el,t,plan){
 }
 
 /* ==== МАСШТАБ СХЕМЫ ==== */
-let zoom=1;
 const ZOOM_MIN=0.5, ZOOM_MAX=2.5, ZOOM_STEP=0.25;
+/* на телефоне и в установленном PWA (standalone) схема открывается сразу в масштабе 50% */
+function initialZoom(){
+  try{
+    if(isStandalone() || (window.innerWidth||0) < 700) return ZOOM_MIN;
+  }catch(e){}
+  return 1;
+}
+let zoom=initialZoom();
 
 function planScrollEl(){ return document.querySelector('#hall-map .plan-scroll'); }
 function updateZoomBtns(){
