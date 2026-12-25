@@ -568,7 +568,6 @@ function waHref(b){
   const d=phoneDigits(b.phone);
   if(d.length<10) return '';
   const lines=['Здравствуйте'+(b.name?', '+b.name:'')+'! Ваша бронь в ресторане:'];
-  lines.push('• Стол: '+b.table);
   if(b.people) lines.push('• Гостей: '+b.people);
   lines.push('• Когда: '+fmtDayFull(b.date)+' в '+b.time);
   if(b.deposit) lines.push('• Условия: '+b.deposit);
