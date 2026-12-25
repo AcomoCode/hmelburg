@@ -567,7 +567,13 @@ function phoneHref(raw){
 function waHref(b){
   const d=phoneDigits(b.phone);
   if(d.length<10) return '';
-  const msg='Здравствуйте'+(b.name?', '+b.name:'')+'! Это ресторан. Ваша бронь: стол '+b.table+', '+fmtDayFull(b.date)+' в '+b.time+'.';
+  const lines=['Здравствуйте'+(b.name?', '+b.name:'')+'! Ваша бронь в ресторане:'];
+  lines.push('• Стол: '+b.table);
+  if(b.people) lines.push('• Гостей: '+b.people);
+  lines.push('• Когда: '+fmtDayFull(b.date)+' в '+b.time);
+  if(b.deposit) lines.push('• Условия: '+b.deposit);
+  lines.push('Ждём вас!');
+  const msg=lines.join('\n');
   return 'https://wa.me/'+d+'?text='+encodeURIComponent(msg);
 }
 
