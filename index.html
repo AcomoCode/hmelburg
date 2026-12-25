@@ -567,7 +567,7 @@ function phoneHref(raw){
 function waHref(b){
   const d=phoneDigits(b.phone);
   if(d.length<10) return '';
-  const lines=['Здравствуйте'+(b.name?', '+b.name:'')+'! Ваша бронь в ресторане:'];
+  const lines=['Здравствуйте'+(b.name?', '+b.name:'')+'! Ваша бронь в ресторане «Хмельбург» (Люберцы):'];
   if(b.people) lines.push('• Гостей: '+b.people);
   lines.push('• Когда: '+fmtDayFull(b.date)+' в '+b.time);
   if(b.deposit) lines.push('• Условия: '+b.deposit);
