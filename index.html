@@ -126,7 +126,21 @@
   .plan.editing .table:active{transform:none}
   .table.dragging{z-index:20;outline:2px solid var(--accent);outline-offset:2px;opacity:.95;
     box-shadow:0 6px 18px var(--shadow)}
-  .table.merged .num{font-size:clamp(6px,.85cqw,36px);white-space:nowrap}
+  .table.merged .merged-cell{position:absolute;box-sizing:border-box;
+    border-radius:clamp(3px,.5cqw,24px);border:2px solid transparent;pointer-events:auto;
+    cursor:inherit;touch-action:manipulation}
+  .plan.editing .table.merged .merged-cell{touch-action:none;cursor:grab;transition:none}
+  .table.merged .num{position:absolute;left:0;top:0;transform:translate(-50%,-50%);z-index:4;
+    font-size:clamp(6px,.85cqw,36px);white-space:nowrap;pointer-events:none}
+  .table.merged .cap,.table.merged .dot-ind,.table.merged .waiter-ind,
+  .table.merged .unmerge-ind{z-index:3}
+  .table.merged.dragging{outline:none;box-shadow:none;opacity:.95;
+    filter:drop-shadow(0 0 2px var(--accent)) drop-shadow(0 6px 14px var(--shadow))}
+  .table.merged.move-source{outline:none;opacity:1}
+  .table.merged.move-source .merged-cell{outline:3px dashed var(--accent);outline-offset:2px;opacity:.55}
+  .table.merged.move-target{box-shadow:none;animation:none}
+  .table.merged.move-target .merged-cell{box-shadow:0 0 0 3px var(--accent);
+    animation:movePulse 1.3s ease-in-out infinite}
   .table .unmerge-ind{position:absolute;left:7%;bottom:5%;font-size:clamp(6px,.8cqw,28px);
     line-height:1;opacity:.75;pointer-events:none}
   .align-guide{position:absolute;background:var(--accent);opacity:.85;pointer-events:none;z-index:15}
@@ -167,6 +181,17 @@
   .table.soon{background:var(--orange-dim);border-color:var(--orange);color:var(--soon-text)}
   .table.booked{background:var(--red-dim);border-color:var(--red);color:var(--booked-text)}
   .table.seated{background:var(--seated-bg);border-color:var(--seated-border);color:#fff}
+  .merged-cell.free{background:var(--green-dim);border-color:var(--green)}
+  .merged-cell.soon{background:var(--orange-dim);border-color:var(--orange)}
+  .merged-cell.booked{background:var(--red-dim);border-color:var(--red)}
+  .merged-cell.seated{background:var(--seated-bg);border-color:var(--seated-border)}
+  .table.merged{display:block;background:transparent;border-color:transparent;border-radius:0;
+    pointer-events:none}
+  .table.merged.dragging{outline:none;box-shadow:none;opacity:.95;
+    filter:drop-shadow(0 0 2px var(--accent)) drop-shadow(0 6px 14px var(--shadow))}
+  .table.merged.move-source{outline:none;opacity:1}
+  .table.merged.move-target{box-shadow:none;animation:none}
+  .table.merged.move-blocked{filter:grayscale(.5)}
 
   /* карточки броней + свайп влево для отмены */
   .swipe-wrap{position:relative;margin-bottom:8px;border-radius:12px;overflow:hidden;background:var(--red)}
@@ -1029,7 +1054,7 @@ function renderMap(){
   setPlanRect(stage,573,570,395,218);
   plan.appendChild(stage);
 
-  /* столы (объединённые столы рисуются одним блоком) */
+  /* столы (объединённые столы рисуются из составляющих столов — форма группы сохраняется) */
   const drawn={};
   PLAN.forEach(function(t){
     if(drawn[t.n]) return;
@@ -1052,12 +1077,6 @@ function renderMap(){
     if(isMerged) el.dataset.tables=nums.join(',');
     setPlanRect(el,rect.x,rect.y,rect.w,rect.h);
     let cap=0; nums.forEach(function(n){ cap+=(CAPS[n]||4); });
-    el.innerHTML='<span class="num">'+nums.join('+')+'</span><span class="cap">'+cap+'</span>';
-    if(st.hasBooking){
-      const dot=document.createElement('span');
-      dot.className='dot-ind';
-      el.appendChild(dot);
-    }
     const letters=[];
     nums.forEach(function(n){
       const a=getAssign(n,selectedDate);
@@ -1067,18 +1086,86 @@ function renderMap(){
         if(letters.indexOf(ch)<0) letters.push(ch);
       }
     });
-    if(letters.length){
-      const wi=document.createElement('span');
-      wi.className='waiter-ind';
-      wi.textContent=letters.join('');
-      el.appendChild(wi);
-    }
-    if(editMode && isMerged){
-      const un=document.createElement('span');
-      un.className='unmerge-ind';
-      un.textContent='✂';
-      un.title='Нажмите, чтобы разъединить столы';
-      el.appendChild(un);
+    if(!isMerged){
+      el.innerHTML='<span class="num">'+nums[0]+'</span><span class="cap">'+cap+'</span>';
+      if(st.hasBooking){
+        const dot=document.createElement('span');
+        dot.className='dot-ind';
+        el.appendChild(dot);
+      }
+      if(letters.length){
+        const wi=document.createElement('span');
+        wi.className='waiter-ind';
+        wi.textContent=letters.join('');
+        el.appendChild(wi);
+      }
+    } else {
+      /* каждая составляющая — отдельная ячейка на своём месте (Г-образная группа не превращается в квадрат) */
+      const cellOf={}, sts={};
+      members.forEach(function(m){
+        const ms=tStatusFor(m.n, selectedDate);
+        sts[m.n]=ms;
+        const c=document.createElement('div');
+        c.className='merged-cell '+ms.color;
+        c.dataset.table=m.n;
+        c.style.left=((m.x-rect.x)/rect.w*100)+'%';
+        c.style.top=((m.y-rect.y)/rect.h*100)+'%';
+        c.style.width=(m.w/rect.w*100)+'%';
+        c.style.height=(m.h/rect.h*100)+'%';
+        el.appendChild(c);
+        cellOf[m.n]=c;
+      });
+      function extMember(pick){
+        let best=null;
+        members.forEach(function(m){ if(!best || pick(m,best)) best=m; });
+        return best||members[0];
+      }
+      const topLeft=extMember(function(m,b){ return m.y<b.y || (m.y===b.y && m.x<b.x); });
+      const bottomRight=extMember(function(m,b){
+        const my=m.y+m.h, by=b.y+b.h;
+        return my>by || (my===by && (m.x+m.w)>(b.x+b.w));
+      });
+      const bottomLeft=extMember(function(m,b){
+        const my=m.y+m.h, by=b.y+b.h;
+        return my>by || (my===by && m.x<b.x);
+      });
+      let dotMember=null;
+      members.forEach(function(m){ if(!dotMember && sts[m.n].booking) dotMember=m; });
+      if(!dotMember) dotMember=extMember(function(m,b){
+        return m.y<b.y || (m.y===b.y && (m.x+m.w)>(b.x+b.w));
+      });
+      /* номер — в центре масс группы */
+      let cx=0, cy=0;
+      members.forEach(function(m){ cx+=m.x+m.w/2; cy+=m.y+m.h/2; });
+      cx/=members.length; cy/=members.length;
+      const num=document.createElement('span');
+      num.className='num';
+      num.textContent=nums.join('+');
+      num.style.left=((cx-rect.x)/rect.w*100)+'%';
+      num.style.top=((cy-rect.y)/rect.h*100)+'%';
+      el.appendChild(num);
+      const capEl=document.createElement('span');
+      capEl.className='cap';
+      capEl.textContent=String(cap);
+      cellOf[bottomRight.n].appendChild(capEl);
+      if(st.hasBooking){
+        const dot=document.createElement('span');
+        dot.className='dot-ind';
+        cellOf[dotMember.n].appendChild(dot);
+      }
+      if(letters.length){
+        const wi=document.createElement('span');
+        wi.className='waiter-ind';
+        wi.textContent=letters.join('');
+        cellOf[topLeft.n].appendChild(wi);
+      }
+      if(editMode){
+        const un=document.createElement('span');
+        un.className='unmerge-ind';
+        un.textContent='✂';
+        un.title='Нажмите, чтобы разъединить столы';
+        cellOf[bottomLeft.n].appendChild(un);
+      }
     }
     attachTableBehavior(el,members,plan);
     plan.appendChild(el);
@@ -1188,6 +1275,26 @@ function contactBetween(a,b,tol){
   }
   return null;
 }
+/* контакты двух групп по их реальным столам (а не по общему прямоугольнику —
+   чтобы Г-образная группа не «касалась» пустым углом); лучший контакт по каждой оси.
+   Если группы пересекаются, объединения нет. */
+function unitContacts(aNums,bNums,tol){
+  const best={x:null,y:null};
+  let overlap=false;
+  aNums.forEach(function(an){
+    const a=tableByNum(an); if(!a) return;
+    bNums.forEach(function(bn){
+      const b=tableByNum(bn); if(!b) return;
+      const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+      const oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+      if(ox>0 && oy>0){ overlap=true; return; }
+      const c=contactBetween(a,b,tol);
+      if(c && (!best[c.axis] || c.gap<best[c.axis].gap)) best[c.axis]=c;
+    });
+  });
+  if(overlap) return [];
+  return [best.x,best.y].filter(Boolean);
+}
 /* после перетаскивания: объединяет перетаскиваемый стол (или группу) с теми, к кому он встал впритык */
 function tryMergeUnits(dragNums){
   if(!dragNums || !dragNums.length) return [];
@@ -1204,8 +1311,9 @@ function tryMergeUnits(dragNums){
   const dragRect=rectOfNums(dragNums);
   const contacts=[];
   units.forEach(function(u){
-    const c=contactBetween(dragRect, rectOfNums(u), MERGE_TOL);
-    if(c) contacts.push({unit:u, c:c});
+    unitContacts(dragNums, u, MERGE_TOL).forEach(function(c){
+      contacts.push({unit:u, c:c});
+    });
   });
   if(!contacts.length) return dragNums.slice();
   let dx=0, dy=0, bestGapX=Infinity, bestGapY=Infinity;
