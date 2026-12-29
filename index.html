@@ -126,6 +126,9 @@
   .plan.editing .table:active{transform:none}
   .table.dragging{z-index:20;outline:2px solid var(--accent);outline-offset:2px;opacity:.95;
     box-shadow:0 6px 18px var(--shadow)}
+  .table.merged .num{font-size:clamp(6px,.85cqw,36px);white-space:nowrap}
+  .table .unmerge-ind{position:absolute;left:7%;bottom:5%;font-size:clamp(6px,.8cqw,28px);
+    line-height:1;opacity:.75;pointer-events:none}
   .align-guide{position:absolute;background:var(--accent);opacity:.85;pointer-events:none;z-index:15}
   .align-guide.v{top:0;bottom:0;width:2px;margin-left:-1px}
   .align-guide.h{left:0;right:0;height:2px;margin-top:-1px}
@@ -371,7 +374,7 @@
       <button class="tool-btn" id="btn-edit-plan" type="button">✏️ Расставить столы</button>
       <button class="tool-btn hidden" id="btn-align-toggle" type="button" aria-pressed="true">🧲 Выравнивание: вкл</button>
       <button class="tool-btn hidden" id="btn-plan-reset" type="button">↺ Сбросить схему</button>
-      <div class="edit-hint hidden" id="edit-hint">Перетаскивайте столы пальцем или мышью. При включённом выравнивании столы притягиваются в линию с соседними и к сетке. Позиции сохраняются автоматически.</div>
+      <div class="edit-hint hidden" id="edit-hint">Перетаскивайте столы пальцем или мышью. При включённом выравнивании столы притягиваются в линию с соседними и к сетке. Поставьте стол впритык к другому — они объединятся в один (нажмите на объединённый стол, чтобы разъединить). Позиции сохраняются автоматически.</div>
     </div>
     <div id="hall-map"></div>
     <div class="zoom-ctrls" id="zoom-ctrls">
@@ -521,6 +524,10 @@ const DEFAULT_PLAN=[
   { n:214, x:486, y:600, w:54, h:44 }
 ];
 const PLAN=DEFAULT_PLAN.map(function(t){ return Object.assign({},t); });
+/* Объединённые столы: группы столов, поставленных впритык.
+   В раскладке (PLAN_KEY) пары соседних столов хранятся под служебными ключами 1..99: {x: номер, y: номер}
+   (воркер синхронизации сохраняет только числовые ключи раскладки). */
+let planMerges=[];
 const CAPS = {101:6,102:4,103:6,104:6,105:6,106:6,107:4,108:4,109:4,110:4,111:6,112:6,113:4,114:4,115:4,
   116:4,117:6,118:8,119:4,120:2,121:2,122:2,123:2,201:4,202:4,203:6,204:6,205:4,206:4,207:8,208:4,
   209:4,210:4,211:4,212:4,213:2,214:2,215:2,216:2,217:2,218:4,219:4,220:4,221:4,222:4,223:8,224:4,
@@ -577,10 +584,82 @@ function waHref(b){
 }
 
 /* ==== РАССТАНОВКА СТОЛОВ (сохраняется в localStorage) ==== */
+function tableByNum(n){
+  return PLAN.find(function(t){ return t.n===n; })||null;
+}
+function groupOfTable(n){
+  for(let i=0;i<planMerges.length;i++){
+    if(planMerges[i].indexOf(n)>=0) return planMerges[i];
+  }
+  return null;
+}
+function tableLabel(n){
+  const g=groupOfTable(n);
+  return g ? g.join('+') : String(n);
+}
+function rectOfNums(nums){
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+  nums.forEach(function(n){
+    const t=tableByNum(n); if(!t) return;
+    if(t.x<x1) x1=t.x;
+    if(t.y<y1) y1=t.y;
+    if(t.x+t.w>x2) x2=t.x+t.w;
+    if(t.y+t.h>y2) y2=t.y+t.h;
+  });
+  if(!Number.isFinite(x1)) return {x:0,y:0,w:0,h:0};
+  return {x:x1,y:y1,w:x2-x1,h:y2-y1};
+}
+/* восстанавливает группы объединённых столов из раскладки (пары под ключами 1..99) */
+function groupsFromLayout(layout){
+  if(!layout || typeof layout!=='object' || Array.isArray(layout)) return [];
+  const valid={}; PLAN.forEach(function(t){ valid[t.n]=true; });
+  const parent={};
+  function find(x){
+    while(parent[x]!==x){ parent[x]=parent[parent[x]]; x=parent[x]; }
+    return x;
+  }
+  Object.keys(layout).forEach(function(k){
+    if(!/^[1-9]\d?$/.test(k)) return;
+    const v=layout[k];
+    if(!v || typeof v!=='object') return;
+    const a=Number(v.x), b=Number(v.y);
+    if(!Number.isInteger(a) || !Number.isInteger(b) || a===b || !valid[a] || !valid[b]) return;
+    if(parent[a]===undefined) parent[a]=a;
+    if(parent[b]===undefined) parent[b]=b;
+    const ra=find(a), rb=find(b);
+    if(ra!==rb) parent[rb]=ra;
+  });
+  const comps={};
+  Object.keys(parent).map(Number).forEach(function(n){
+    const r=find(n);
+    if(!comps[r]) comps[r]=[];
+    comps[r].push(n);
+  });
+  const groups=Object.keys(comps).map(function(r){
+    return comps[r].sort(function(a,b){ return a-b; });
+  }).filter(function(g){ return g.length>1; });
+  groups.sort(function(a,b){ return a[0]-b[0]; });
+  return groups;
+}
+function planLayoutObject(){
+  const o={};
+  let pk=1;
+  planMerges.forEach(function(g){
+    for(let i=0;i<g.length-1 && pk<=99;i++){
+      o[pk]={x:g[i],y:g[i+1]};
+      pk++;
+    }
+  });
+  PLAN.forEach(function(t){
+    const d=DEFAULT_PLAN.find(function(p){ return p.n===t.n; });
+    if(d && (d.x!==t.x || d.y!==t.y)) o[t.n]={x:t.x,y:t.y};
+  });
+  return o;
+}
 function loadPlanLayout(){
   try{
     const saved=JSON.parse(localStorage.getItem(PLAN_KEY)||'{}');
-    if(saved && typeof saved==='object'){
+    if(saved && typeof saved==='object' && !Array.isArray(saved)){
       PLAN.forEach(function(t){
         const s=saved[t.n];
         if(s && Number.isFinite(s.x) && Number.isFinite(s.y)){
@@ -588,15 +667,12 @@ function loadPlanLayout(){
           t.y=Math.max(0,Math.min(PLAN_H-t.h,Math.round(s.y)));
         }
       });
+      planMerges=groupsFromLayout(saved);
     }
   }catch(e){}
 }
 function savePlanLayout(){
-  const o={};
-  PLAN.forEach(function(t){
-    const d=DEFAULT_PLAN.find(function(p){ return p.n===t.n; });
-    if(d && (d.x!==t.x || d.y!==t.y)) o[t.n]={x:t.x,y:t.y};
-  });
+  const o=planLayoutObject();
   try{
     if(Object.keys(o).length) localStorage.setItem(PLAN_KEY,JSON.stringify(o));
     else localStorage.removeItem(PLAN_KEY);
@@ -605,6 +681,7 @@ function savePlanLayout(){
 }
 function resetPlanLayout(){
   try{ localStorage.removeItem(PLAN_KEY); }catch(e){}
+  planMerges=[];
   PLAN.forEach(function(t){
     const d=DEFAULT_PLAN.find(function(p){ return p.n===t.n; });
     if(d){ t.x=d.x; t.y=d.y; }
@@ -852,6 +929,17 @@ function tStatusFor(num,dateStr){
   if(st==='soon') return {color:'booked',booking:b};
   return {color:'soon',booking:b};
 }
+/* статус объединённого стола: самый «занятый» из входящих в него столов */
+function groupStatusFor(nums,dateStr){
+  const pop={free:0,soon:1,booked:2,seated:3};
+  let color='free', hasBooking=false;
+  nums.forEach(function(n){
+    const s=tStatusFor(n,dateStr);
+    if(s.booking) hasBooking=true;
+    if(pop[s.color]>pop[color]) color=s.color;
+  });
+  return {color:color, hasBooking:hasBooking};
+}
 
 /* ==== ВЫБОР ДАТЫ НА СХЕМЕ И У ОФИЦИАНТОВ ==== */
 function syncDateBar(){
@@ -941,34 +1029,58 @@ function renderMap(){
   setPlanRect(stage,573,570,395,218);
   plan.appendChild(stage);
 
-  /* столы */
+  /* столы (объединённые столы рисуются одним блоком) */
+  const drawn={};
   PLAN.forEach(function(t){
-    const cap=CAPS[t.n]||4;
-    const st=tStatusFor(t.n, selectedDate);
+    if(drawn[t.n]) return;
+    const grp=groupOfTable(t.n);
+    const nums=grp?grp.slice():[t.n];
+    nums.forEach(function(n){ drawn[n]=true; });
+    const members=nums.map(tableByNum).filter(Boolean);
+    const rect=rectOfNums(nums);
+    const isMerged=nums.length>1;
+    const st=groupStatusFor(nums, selectedDate);
     const el=document.createElement('div');
-    el.className='table '+st.color;
+    el.className='table '+st.color+(isMerged?' merged':'');
     if(moving){
-      if(t.n===moveState.from) el.classList.add('move-source');
-      else if(st.color==='free') el.classList.add('move-target');
+      const busy=nums.some(function(n){ return tStatusFor(n,selectedDate).color!=='free'; });
+      if(nums.indexOf(moveState.from)>=0) el.classList.add('move-source');
+      else if(!busy) el.classList.add('move-target');
       else el.classList.add('move-blocked');
     }
-    el.dataset.table=t.n;
-    setPlanRect(el,t.x,t.y,t.w,t.h);
-    el.innerHTML='<span class="num">'+t.n+'</span><span class="cap">'+cap+'</span>';
-    if(st.booking){
+    el.dataset.table=nums[0];
+    if(isMerged) el.dataset.tables=nums.join(',');
+    setPlanRect(el,rect.x,rect.y,rect.w,rect.h);
+    let cap=0; nums.forEach(function(n){ cap+=(CAPS[n]||4); });
+    el.innerHTML='<span class="num">'+nums.join('+')+'</span><span class="cap">'+cap+'</span>';
+    if(st.hasBooking){
       const dot=document.createElement('span');
       dot.className='dot-ind';
       el.appendChild(dot);
     }
-    const a=getAssign(t.n,selectedDate);
-    const w=a&&!isAssignCompleted(a)?getWaiter(a.waiterId):null;
-    if(w && w.name){
+    const letters=[];
+    nums.forEach(function(n){
+      const a=getAssign(n,selectedDate);
+      const w=a&&!isAssignCompleted(a)?getWaiter(a.waiterId):null;
+      if(w && w.name){
+        const ch=w.name.trim().charAt(0).toUpperCase();
+        if(letters.indexOf(ch)<0) letters.push(ch);
+      }
+    });
+    if(letters.length){
       const wi=document.createElement('span');
       wi.className='waiter-ind';
-      wi.textContent=w.name.trim().charAt(0).toUpperCase();
+      wi.textContent=letters.join('');
       el.appendChild(wi);
     }
-    attachTableBehavior(el,t,plan);
+    if(editMode && isMerged){
+      const un=document.createElement('span');
+      un.className='unmerge-ind';
+      un.textContent='✂';
+      un.title='Нажмите, чтобы разъединить столы';
+      el.appendChild(un);
+    }
+    attachTableBehavior(el,members,plan);
     plan.appendChild(el);
   });
 
@@ -1013,9 +1125,12 @@ function initPlanEditor(){
   });
   updateAlignBtn();
 }
-function snapTable(t,nx,ny){
+function snapTable(t,nx,ny,excludeNums){
   const guides=[];
-  const others=PLAN.filter(function(o){ return o.n!==t.n; });
+  const excluded={};
+  const ex=(excludeNums && excludeNums.length)?excludeNums:[t.n];
+  ex.forEach(function(n){ if(n!=null) excluded[n]=true; });
+  const others=PLAN.filter(function(o){ return !excluded[o.n]; });
   let bestX=null, bdx=Infinity;
   const xEdges=[{v:nx,off:0},{v:nx+t.w/2,off:t.w/2},{v:nx+t.w,off:t.w}];
   others.forEach(function(o){
@@ -1054,11 +1169,87 @@ function showGuides(st,sn){
     st.plan.appendChild(d); st.guideEls.push(d);
   });
 }
-function attachTableBehavior(el,t,plan){
+const MERGE_TOL=5; /* насколько «впритык» (в единицах схемы) достаточно для объединения */
+function contactBetween(a,b,tol){
+  const minH=Math.min(a.h,b.h), minW=Math.min(a.w,b.w);
+  const vOv=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+  const hOv=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x);
+  if(vOv>minH*0.5){
+    const g1=b.x-(a.x+a.w);
+    if(g1>=0 && g1<=tol) return {axis:'x', d:g1, gap:g1};
+    const g2=a.x-(b.x+b.w);
+    if(g2>=0 && g2<=tol) return {axis:'x', d:-g2, gap:g2};
+  }
+  if(hOv>minW*0.5){
+    const g3=b.y-(a.y+a.h);
+    if(g3>=0 && g3<=tol) return {axis:'y', d:g3, gap:g3};
+    const g4=a.y-(b.y+b.h);
+    if(g4>=0 && g4<=tol) return {axis:'y', d:-g4, gap:g4};
+  }
+  return null;
+}
+/* после перетаскивания: объединяет перетаскиваемый стол (или группу) с теми, к кому он встал впритык */
+function tryMergeUnits(dragNums){
+  if(!dragNums || !dragNums.length) return [];
+  const dragSet={}; dragNums.forEach(function(n){ dragSet[n]=true; });
+  const units=[], seen={};
+  planMerges.forEach(function(g){
+    if(g.some(function(n){ return dragSet[n]; })){ g.forEach(function(n){ seen[n]=true; }); return; }
+    units.push(g.slice()); g.forEach(function(n){ seen[n]=true; });
+  });
+  PLAN.forEach(function(t){
+    if(dragSet[t.n] || seen[t.n]) return;
+    units.push([t.n]); seen[t.n]=true;
+  });
+  const dragRect=rectOfNums(dragNums);
+  const contacts=[];
+  units.forEach(function(u){
+    const c=contactBetween(dragRect, rectOfNums(u), MERGE_TOL);
+    if(c) contacts.push({unit:u, c:c});
+  });
+  if(!contacts.length) return dragNums.slice();
+  let dx=0, dy=0, bestGapX=Infinity, bestGapY=Infinity;
+  contacts.forEach(function(x){
+    if(x.c.axis==='x'){ if(x.c.gap<bestGapX){ bestGapX=x.c.gap; dx=x.c.d; } }
+    else { if(x.c.gap<bestGapY){ bestGapY=x.c.gap; dy=x.c.d; } }
+  });
+  if(dx || dy){
+    const minDx=-dragRect.x, maxDx=PLAN_W-(dragRect.x+dragRect.w);
+    const minDy=-dragRect.y, maxDy=PLAN_H-(dragRect.y+dragRect.h);
+    dx=Math.max(minDx,Math.min(maxDx,dx));
+    dy=Math.max(minDy,Math.min(maxDy,dy));
+    if(dx || dy){
+      dragNums.forEach(function(n){ const t=tableByNum(n); if(t){ t.x+=dx; t.y+=dy; } });
+    }
+  }
+  let merged=dragNums.slice();
+  contacts.forEach(function(x){ merged=merged.concat(x.unit); });
+  const uniq=[];
+  merged.forEach(function(n){ if(uniq.indexOf(n)<0) uniq.push(n); });
+  uniq.sort(function(a,b){ return a-b; });
+  planMerges=planMerges.filter(function(g){
+    return !g.some(function(n){ return uniq.indexOf(n)>=0; });
+  });
+  planMerges.push(uniq);
+  planMerges.sort(function(a,b){ return a[0]-b[0]; });
+  return uniq;
+}
+function unmergeGroup(nums){
+  const uniq=[]; nums.forEach(function(n){ if(uniq.indexOf(n)<0) uniq.push(n); });
+  planMerges=planMerges.filter(function(g){
+    return !g.some(function(n){ return uniq.indexOf(n)>=0; });
+  });
+  savePlanLayout();
+  renderMap();
+  showToast('Столы '+uniq.join('+')+' разъединены');
+}
+function attachTableBehavior(el,members,plan){
+  members=Array.isArray(members)?members:[members];
+  const primary=members[0];
   el.addEventListener('click',function(){
     if(editMode) return;
-    if(moveState && handleMoveTap(t.n)) return;
-    openTableDetail(t.n);
+    if(moveState && handleMoveTap(primary.n)) return;
+    openTableDetail(primary.n);
   });
   if(!editMode) return;
   el.addEventListener('pointerdown',function(e){
@@ -1066,8 +1257,13 @@ function attachTableBehavior(el,t,plan){
     e.preventDefault();
     draggingNow=true;
     const rect=plan.getBoundingClientRect();
-    const st={ pid:e.pointerId, el:el, t:t, rect:rect, plan:plan,
-      startX:e.clientX, startY:e.clientY, origX:t.x, origY:t.y, moved:false, guideEls:[] };
+    const nums=members.map(function(m){ return m.n; });
+    const orig={};
+    members.forEach(function(m){ orig[m.n]={x:m.x,y:m.y}; });
+    const startRect=rectOfNums(nums);
+    const st={ pid:e.pointerId, el:el, members:members, nums:nums, rect:rect, plan:plan,
+      startX:e.clientX, startY:e.clientY, orig:orig, origGX:startRect.x, origGY:startRect.y,
+      rectW:startRect.w, rectH:startRect.h, moved:false, guideEls:[] };
     try{ el.setPointerCapture(e.pointerId); }catch(err){}
     el.classList.add('dragging');
     function move(ev){
@@ -1075,18 +1271,22 @@ function attachTableBehavior(el,t,plan){
       const dx=(ev.clientX-st.startX)*PLAN_W/st.rect.width;
       const dy=(ev.clientY-st.startY)*PLAN_H/st.rect.height;
       if(Math.abs(ev.clientX-st.startX)>3 || Math.abs(ev.clientY-st.startY)>3) st.moved=true;
-      let nx=Math.max(0,Math.min(PLAN_W-t.w, st.origX+dx));
-      let ny=Math.max(0,Math.min(PLAN_H-t.h, st.origY+dy));
+      let nx=Math.max(0,Math.min(PLAN_W-st.rectW, st.origGX+dx));
+      let ny=Math.max(0,Math.min(PLAN_H-st.rectH, st.origGY+dy));
       if(alignSnap){
-        const sn=snapTable(t,nx,ny);
+        const sn=snapTable({w:st.rectW,h:st.rectH},nx,ny,st.nums);
         nx=sn.x; ny=sn.y;
         showGuides(st,sn);
       } else {
         nx=Math.round(nx); ny=Math.round(ny);
         showGuides(st,{guides:[]});
       }
-      t.x=nx; t.y=ny;
-      setPlanRect(el,t.x,t.y,t.w,t.h);
+      st.members.forEach(function(m){
+        const o=st.orig[m.n];
+        m.x=Math.round(nx+(o.x-st.origGX));
+        m.y=Math.round(ny+(o.y-st.origGY));
+      });
+      setPlanRect(el,nx,ny,st.rectW,st.rectH);
     }
     function up(ev){
       if(ev.pointerId!==st.pid) return;
@@ -1097,7 +1297,19 @@ function attachTableBehavior(el,t,plan){
       st.guideEls.forEach(function(g){ g.remove(); });
       try{ el.releasePointerCapture(st.pid); }catch(err){}
       draggingNow=false;
-      if(st.moved){ savePlanLayout(); }
+      if(!st.moved){
+        /* короткое нажатие на объединённый стол — разъединить */
+        if(st.nums.length>1) unmergeGroup(st.nums);
+        return;
+      }
+      const merged=tryMergeUnits(st.nums);
+      if(merged.length>st.nums.length){
+        savePlanLayout();
+        renderMap();
+        showToast('Столы '+merged.join('+')+' объединены в один');
+      } else {
+        savePlanLayout();
+      }
     }
     el.addEventListener('pointermove',move);
     el.addEventListener('pointerup',up);
@@ -1262,7 +1474,7 @@ function renderBookings(){
     actions.appendChild(cancelBtn);
     const card=document.createElement('div');
     card.className='booking-card '+(st==='seated'?'seated':'');
-    card.innerHTML='<div class="info"><div class="name">Стол '+b.table+' · '+esc(b.name||'Без имени')+
+    card.innerHTML='<div class="info"><div class="name">Стол '+tableLabel(b.table)+' · '+esc(b.name||'Без имени')+
       '</div><div class="meta">'+fmtDayFull(b.date)+' · '+esc(b.people)+' чел. · '+esc(b.deposit||'—')+
       (b.phone?' · '+esc(b.phone):'')+
       ' · <span class="status-pill '+pill+'">'+label+'</span></div></div>'+
@@ -1321,7 +1533,7 @@ function quickCancelBooking(id){
   const b=bookings[idx];
   bookings.splice(idx,1);
   saveData(); renderAll();
-  showToast('Бронь отменена: стол '+b.table+(b.name?' · '+b.name:''),'Вернуть',function(){
+  showToast('Бронь отменена: стол '+tableLabel(b.table)+(b.name?' · '+b.name:''),'Вернуть',function(){
     bookings.splice(Math.min(idx,bookings.length),0,b);
     saveData(); renderAll();
     showToast('Бронь возвращена');
@@ -1400,7 +1612,11 @@ function startMoveMode(num, day){
   updateMoveBanner();
   renderMap();
   renderWaiters();
-  const src=document.querySelector('#hall-map .table[data-table="'+num+'"]');
+  let src=null;
+  document.querySelectorAll('#hall-map .table').forEach(function(el){
+    const ts=(el.dataset.tables||el.dataset.table||'').split(',');
+    if(ts.indexOf(String(num))>=0) src=el;
+  });
   if(src && src.scrollIntoView){
     try{ src.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' }); }
     catch(e){ try{ src.scrollIntoView(); }catch(err){} }
@@ -1419,9 +1635,11 @@ function handleMoveTap(num){
   if(!moveState) return false;
   const st=moveState;
   if(num===st.from){ showToast('Это стол, откуда пересаживаем — выберите свободный'); return true; }
-  const ts=tStatusFor(num, st.day);
-  if(ts.color!=='free'){
-    showToast('Стол '+num+' занят — выберите свободный стол');
+  const grp=groupOfTable(num);
+  const targets=grp?grp:[num];
+  const busy=targets.some(function(n){ return tStatusFor(n, st.day).color!=='free'; });
+  if(busy){
+    showToast('Стол '+tableLabel(num)+' занят — выберите свободный стол');
     return true;
   }
   doMoveTableTo(st.from, st.day, num);
@@ -1431,7 +1649,7 @@ function moveTableTo(from,day,to){
   if(from===to) return;
   const hasTarget=bookings.some(function(b){ return b.table===to&&b.date===day&&!b.archived; })||!!getWalkin(to,day);
   if(hasTarget){
-    uiConfirm('Стол '+to+' уже занят. Всё равно пересадить?', function(){
+    uiConfirm('Стол '+tableLabel(to)+' уже занят. Всё равно пересадить?', function(){
       doMoveTableTo(from,day,to);
     }, 'Пересадить');
     return;
@@ -1456,43 +1674,127 @@ function doMoveTableTo(from,day,to){
     return;
   }
   transferWaiter(from,day,to,day);
+  /* при пересадке в объединённый стол официант закрепляется за всей группой */
+  const tgrp=groupOfTable(to);
+  if(tgrp && tgrp.length>1){
+    const ta=waiterAssigns.find(function(a){ return a.table===to&&a.date===day; });
+    if(ta && !isAssignCompleted(ta)){
+      tgrp.forEach(function(n){
+        if(n===to) return;
+        const a=getAssign(n,day);
+        if(a){ a.waiterId=ta.waiterId; a.completedAt=null; }
+        else waiterAssigns.push({id:'wa'+Date.now()+Math.random().toString(36).slice(2,5),
+          table:n, date:day, waiterId:ta.waiterId, createdAt:Date.now(), completedAt:null});
+      });
+    }
+  }
   saveData();
   moveState=null;
   updateMoveBanner();
   renderAll();
-  showToast('Пересажено: стол '+from+' → стол '+to);
+  showToast('Пересажено: стол '+tableLabel(from)+' → стол '+tableLabel(to));
 }
 
 /* ==== ДЕТАЛИ СТОЛА ==== */
 let detailCtx=null; /* { num, day } — открытые детали стола (обновляются при синхронизации) */
+function activeWaiterFor(num,day){
+  const a=getAssign(num,day);
+  return (a && !isAssignCompleted(a) && getWaiter(a.waiterId)) ? getWaiter(a.waiterId) : null;
+}
+function groupActiveWaiter(nums,day){
+  let common=null;
+  for(let i=0;i<nums.length;i++){
+    const w=activeWaiterFor(nums[i],day);
+    if(!w) return null;
+    if(i===0) common=w;
+    else if(common.id!==w.id) return null;
+  }
+  return common;
+}
+function parseNumsCsv(s){
+  return String(s||'').split(',').map(function(x){ return parseInt(x,10); }).filter(function(n){ return n>0; });
+}
+function setWaiterGroup(numsCsv,dateStr,waiterId){
+  const nums=parseNumsCsv(numsCsv);
+  if(!nums.length) return;
+  nums.forEach(function(num){
+    const a=getAssign(num,dateStr);
+    if(!waiterId){
+      waiterAssigns=waiterAssigns.filter(function(x){ return !(x.table===num&&x.date===dateStr); });
+    } else if(a){
+      a.waiterId=waiterId; a.completedAt=null;
+    } else {
+      waiterAssigns.push({id:'wa'+Date.now()+Math.random().toString(36).slice(2,5),
+        table:num, date:dateStr, waiterId:waiterId, createdAt:Date.now(), completedAt:null});
+    }
+  });
+  saveData(); renderAll(); openTableDetail(nums[0],dateStr);
+}
+function setWaiterFromDetailGroup(numsCsv,dateStr,waiterId){ setWaiterGroup(numsCsv,dateStr,waiterId||''); }
+function groupWalkinSit(numsCsv,dateStr){
+  const nums=parseNumsCsv(numsCsv);
+  if(!nums.length) return;
+  nums.forEach(function(num){
+    if(!getWalkin(num,dateStr)){
+      walkins.push({ id:'w'+Date.now()+Math.random().toString(36).slice(2,6),
+        table:num, date:dateStr, seatedAt:Date.now() });
+    }
+    const a=getAssign(num,dateStr);
+    if(a && a.completedAt) a.completedAt=null;
+  });
+  saveData(); renderAll(); openTableDetail(nums[0],dateStr);
+}
+function groupWalkinLeave(numsCsv,dateStr){
+  const nums=parseNumsCsv(numsCsv);
+  if(!nums.length) return;
+  walkins=walkins.filter(function(w){ return !(nums.indexOf(w.table)>=0 && w.date===dateStr); });
+  waiterAssigns.forEach(function(a){
+    if(nums.indexOf(a.table)>=0 && a.date===dateStr && !a.completedAt) a.completedAt=Date.now();
+  });
+  saveData(); renderAll(); openTableDetail(nums[0],dateStr);
+}
 function openTableDetail(num, dateStr){
   const day=dateStr||selectedDate;
+  const grp=groupOfTable(num);
+  const nums=grp?grp.slice():[num];
+  const isGroup=nums.length>1;
+  const numsCsv=nums.join(',');
   const content=document.getElementById('detail-content');
-  const active=bookings.filter(function(b){ return b.table===num&&b.date===day&&!b.archived; });
-  const walkin=getWalkin(num,day);
-  let html='<h2>Стол '+num+' · '+(CAPS[num]||4)+' чел.</h2>'+
+  const active=bookings.filter(function(b){ return nums.indexOf(b.table)>=0&&b.date===day&&!b.archived; });
+  const walkinNums=nums.filter(function(n){ return !!getWalkin(n,day); });
+  const walkin=walkinNums.length>0;
+  const totalCap=nums.reduce(function(s,n){ return s+(CAPS[n]||4); },0);
+  let html='<h2>Стол '+nums.join('+')+' · '+totalCap+' чел.</h2>'+
     '<div class="detail-sub">'+fmtDayFull(day)+'</div>';
 
   /* официант */
-  const wA=getAssign(num,day);
-  const curW=(wA && !isAssignCompleted(wA) && getWaiter(wA.waiterId)) ? getWaiter(wA.waiterId) : null;
+  const curW=isGroup ? groupActiveWaiter(nums,day) : activeWaiterFor(num,day);
+  const hasAnyAssign=nums.some(function(n){ return !!getAssign(n,day); });
   html+='<div class="detail-section-title">Официант</div>';
   if(waiters.length){
+    const wClick=function(w){
+      return isGroup
+        ? 'setWaiterFromDetailGroup(\''+numsCsv+'\',\''+day+'\',\''+w.id+'\')'
+        : 'setWaiterFromDetail('+num+',\''+day+'\',\''+w.id+'\')';
+    };
+    const noneClick=isGroup
+      ? 'setWaiterFromDetailGroup(\''+numsCsv+'\',\''+day+'\',\'\')'
+      : 'setWaiterFromDetail('+num+',\''+day+'\',\'\')';
     html+='<div class="chips">'+waiters.map(function(w){
-      return '<button class="chip'+(curW&&curW.id===w.id?' active':'')+'" type="button" onclick="setWaiterFromDetail('+num+',\''+day+'\',\''+w.id+'\')">'+esc(w.name)+'</button>';
-    }).join('')+(curW?'<button class="chip" type="button" onclick="setWaiterFromDetail('+num+',\''+day+'\',\'\')">Без официанта</button>':'')+'</div>';
+      return '<button class="chip'+(curW&&curW.id===w.id?' active':'')+'" type="button" onclick="'+wClick(w)+'">'+esc(w.name)+'</button>';
+    }).join('')+((curW||hasAnyAssign)?'<button class="chip" type="button" onclick="'+noneClick+'">Без официанта</button>':'')+'</div>';
   } else {
     html+='<div class="waiter-empty">Официантов пока нет — добавьте во вкладке «Официанты».</div>';
   }
 
   if(!active.length){
-    html+='<div class="empty-state">'+(walkin?'Гости сидят (без брони)':'Стол свободен')+'</div>'+
-      '<button class="btn-primary" type="button" onclick="openNewBooking('+num+',\''+day+'\')">＋ Новая бронь</button>';
+    html+='<div class="empty-state">'+(walkin?'Гости сидят (без брони)':(isGroup?'Столы свободны':'Стол свободен'))+'</div>'+
+      '<button class="btn-primary" type="button" onclick="openNewBooking('+nums[0]+',\''+day+'\','+totalCap+')">＋ Новая бронь</button>';
   } else {
     active.sort(function(a,b){ return bTime(a)-bTime(b); });
     active.forEach(function(b){
       html+='<div class="detail-card">'+
-        '<div style="font-weight:700;font-size:16px;margin-bottom:6px">'+esc(b.name||'Без имени')+'</div>'+
+        '<div style="font-weight:700;font-size:16px;margin-bottom:6px">'+(isGroup?'Стол '+b.table+' · ':'')+esc(b.name||'Без имени')+'</div>'+
         '<div class="detail-row"><span class="lbl">Дата</span><span class="val">'+fmtDay(b.date)+'</span></div>'+
         '<div class="detail-row"><span class="lbl">Время</span><span class="val">'+esc(b.time)+'</span></div>'+
         '<div class="detail-row"><span class="lbl">Человек</span><span class="val">'+esc(b.people)+'</span></div>'+
@@ -1516,37 +1818,64 @@ function openTableDetail(num, dateStr){
     if(walkin){
       html+='<div class="detail-card" style="font-weight:700;font-size:15px">Гости сидят без брони</div>';
     }
-    html+='<button class="btn-secondary" type="button" onclick="openNewBooking('+num+',\''+day+'\')">＋ Ещё бронь</button>';
+    html+='<button class="btn-secondary" type="button" onclick="openNewBooking('+nums[0]+',\''+day+'\','+totalCap+')">＋ Ещё бронь</button>';
   }
-  if(active.length || walkin){
-    html+='<button class="btn-secondary" type="button" onclick="openMoveTable('+num+',\''+day+'\')">🔁 Пересадить за другой стол</button>';
-  }
+  const busyNums=nums.filter(function(n){
+    return walkinNums.indexOf(n)>=0 || active.some(function(b){ return b.table===n; });
+  });
+  busyNums.forEach(function(n){
+    const label=isGroup?'🔁 Пересадить со стола '+n:'🔁 Пересадить за другой стол';
+    html+='<button class="btn-secondary" type="button" onclick="openMoveTable('+n+',\''+day+'\')">'+label+'</button>';
+  });
   if(walkin){
-    html+='<button class="btn-primary btn-leave" type="button" onclick="walkinLeave('+num+',\''+day+'\')">✓ Гости ушли</button>';
+    const leaveClick=isGroup?'groupWalkinLeave(\''+numsCsv+'\',\''+day+'\')':'walkinLeave('+num+',\''+day+'\')';
+    html+='<button class="btn-primary btn-leave" type="button" onclick="'+leaveClick+'">✓ Гости ушли</button>';
   } else {
-    html+='<button class="btn-secondary" type="button" onclick="walkinSit('+num+',\''+day+'\')">Гости сели без брони</button>';
+    const sitClick=isGroup?'groupWalkinSit(\''+numsCsv+'\',\''+day+'\')':'walkinSit('+num+',\''+day+'\')';
+    html+='<button class="btn-secondary" type="button" onclick="'+sitClick+'">Гости сели без брони</button>';
   }
   content.innerHTML=html;
   document.getElementById('overlay-detail').classList.add('open');
-  detailCtx={ num:num, day:day };
+  detailCtx={ num:nums[0], day:day };
 }
 
 /* ==== ФОРМА ==== */
-function fillSelect(){
+function fillSelect(ensureNum){
   const sel=document.getElementById('inp-table');
   sel.innerHTML='';
-  Object.keys(CAPS).map(Number).sort(function(a,b){ return a-b; }).forEach(function(n){
-    const o=document.createElement('option');
-    o.value=n; o.textContent='Стол '+n+' ('+CAPS[n]+' чел.)';
-    sel.appendChild(o);
+  const groups={}, nonPrimary={};
+  planMerges.forEach(function(g){
+    if(!g.length) return;
+    groups[g[0]]=g;
+    for(let i=1;i<g.length;i++) nonPrimary[g[i]]=true;
   });
+  const added={};
+  Object.keys(CAPS).map(Number).sort(function(a,b){ return a-b; }).forEach(function(n){
+    if(nonPrimary[n]) return;
+    const g=groups[n];
+    const label=g?g.join('+'):String(n);
+    const cap=g?g.reduce(function(s,x){ return s+(CAPS[x]||4); },0):CAPS[n];
+    const o=document.createElement('option');
+    o.value=n; o.textContent='Стол '+label+' ('+cap+' чел.)';
+    sel.appendChild(o);
+    added[n]=true;
+  });
+  const ex=Number(ensureNum);
+  if(ex && !added[ex]){
+    const o=document.createElement('option');
+    o.value=ex; o.textContent='Стол '+ex+' ('+(CAPS[ex]||4)+' чел.)';
+    sel.appendChild(o);
+  }
 }
-function openNewBooking(preselect, dateStr){
+function openNewBooking(preselect, dateStr, defaultPeople){
   closeOverlay('overlay-detail');
   document.getElementById('new-title').textContent='Новая бронь';
   document.getElementById('edit-id').value='';
-  fillSelect();
-  if(preselect) document.getElementById('inp-table').value=preselect;
+  let pre=preselect?Number(preselect):null;
+  const grp=pre?groupOfTable(pre):null;
+  if(grp) pre=grp[0];
+  fillSelect(pre);
+  if(pre) document.getElementById('inp-table').value=String(pre);
   const day=dateStr||selectedDate||todayStr();
   document.getElementById('inp-date').value=day;
   const d=new Date(Date.now()+3600000);
@@ -1555,7 +1884,8 @@ function openNewBooking(preselect, dateStr){
     : '19:00';
   document.getElementById('inp-name').value='';
   document.getElementById('inp-phone').value='';
-  document.getElementById('inp-people').value=CAPS[preselect]||2;
+  const grpCap=grp?grp.reduce(function(s,n){ return s+(CAPS[n]||4); },0):0;
+  document.getElementById('inp-people').value=defaultPeople||grpCap||CAPS[pre]||2;
   document.getElementById('inp-deposit').value='';
   document.getElementById('overlay-new').classList.add('open');
 }
@@ -1564,7 +1894,7 @@ function openEditBooking(id){
   closeOverlay('overlay-detail');
   document.getElementById('new-title').textContent='Редактировать';
   document.getElementById('edit-id').value=b.id;
-  fillSelect();
+  fillSelect(b.table);
   document.getElementById('inp-table').value=b.table;
   document.getElementById('inp-date').value=b.date;
   document.getElementById('inp-name').value=b.name||'';
@@ -1846,12 +2176,12 @@ function checkNotifications(){
     if(mins<=30){
       if(!b.notified30){
         b.notified30=true; b.notified120=true; changed=true;
-        toSend.push({title:'Стол '+b.table+' · бронь через '+Math.max(1,Math.round(mins))+' мин.', body:who, tag:'b-'+b.id+'-30'});
+        toSend.push({title:'Стол '+tableLabel(b.table)+' · бронь через '+Math.max(1,Math.round(mins))+' мин.', body:who, tag:'b-'+b.id+'-30'});
       }
     } else if(mins<=120){
       if(!b.notified120){
         b.notified120=true; changed=true;
-        toSend.push({title:'Стол '+b.table+' · бронь через 2 часа', body:who, tag:'b-'+b.id+'-120'});
+        toSend.push({title:'Стол '+tableLabel(b.table)+' · бронь через 2 часа', body:who, tag:'b-'+b.id+'-120'});
       }
     }
   });
@@ -1962,6 +2292,7 @@ function normalizeServerState(d){
   return out;
 }
 function applyPlanLayoutData(layout){
+  planMerges=groupsFromLayout(layout);
   PLAN.forEach(function(t){
     const d=DEFAULT_PLAN.find(function(p){ return p.n===t.n; });
     const s=layout && layout[t.n];
