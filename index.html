@@ -3,128 +3,239 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#12121a">
+<meta name="theme-color" content="#130c09">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Брони">
-<title>Брони столов</title>
+<meta name="apple-mobile-web-app-title" content="Хмельбург">
+<title>Хмельбург · Брони столов</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root{
-    --bg:#12121a;--panel:#1e1e2e;--panel2:#262637;--text:#e8e8f0;--muted:#8a8aa0;
-    --green:#2ecc71;--green-dim:#1e7a45;--orange:#f39c12;--orange-dim:#9a6508;
-    --red:#e74c3c;--red-dim:#8e2a20;--accent:#6c5ce7;--border:#33334a;
-    --free-text:#d4ffe4;--soon-text:#ffe9c4;--booked-text:#ffd9d4;
-    --seated-bg:#e74c3c;--seated-border:#ff8a7a;
-    --leave-text:#eafff0;--link:#a99cff;
-    --overlay:rgba(0,0,0,.6);--shadow:rgba(0,0,0,.45);
-    --danger-bg:rgba(231,76,60,.15);--danger-border:rgba(231,76,60,.4);--danger-text:#ff7b6b;
-    --wa-bg:#1fa855;--wa-border:#1fa855;
+    --bg:#130c09; --bg2:#1c110c;
+    --panel:#21140e; --panel2:#2c1b13; --panel3:#382317;
+    --text:#f3e7d3; --muted:#b79c82;
+    --green:#7ea35f; --green-dim:#2f4527;
+    --orange:#e0a14d; --orange-dim:#5c3c18;
+    --red:#c95840; --red-dim:#5d241b;
+    --accent:#a23a28; --accent-strong:#bd4b33;
+    --gold:#d7a05a; --gold-bright:#f2cf93; --gold-ink:#f2cf93; --gold-dim:#6b4628;
+    --plaque-1:#f2cf93; --plaque-2:#d7a05a; --plaque-text:#24130b;
+    --border:#4a2e20; --border-soft:rgba(215,160,90,.22);
+    --free-text:#eaf3dd; --soon-text:#fff0d2; --booked-text:#ffe2d8;
+    --seated-bg:#a63b28; --seated-border:#e3916a;
+    --leave-text:#eef6df; --link:#e9b872;
+    --overlay:rgba(8,4,2,.72); --shadow:rgba(0,0,0,.5);
+    --danger-bg:rgba(201,88,64,.16); --danger-border:rgba(201,88,64,.45); --danger-text:#f39b82;
+    --wa-bg:#3f7a45; --wa-border:#5b9b5f;
+    --grain:rgba(255,255,255,.018);
+    --plan-bg1:#281810; --plan-bg2:#190f0a; --plan-line:rgba(242,207,147,.04);
+    --plan-inset:rgba(0,0,0,.35);
+    --stage-1:#4b2016; --stage-2:#2c110c; --stage-text:#f2cf93;
+    --table-shadow:0 2px 5px rgba(0,0,0,.32);
+    --zone-shadow:0 1px 2px rgba(0,0,0,.4);
+    --pulse:rgba(215,160,90,.38);
+    --on-accent:#fff7ec;
   }
   html[data-theme="light"]{
-    --bg:#f1f2f7;--panel:#ffffff;--panel2:#e9ebf3;--text:#1b1b2a;--muted:#66687e;
-    --green:#22a35a;--green-dim:#c9f0d8;--orange:#d9860a;--orange-dim:#ffe3bd;
-    --red:#e0493a;--red-dim:#ffd4ce;--accent:#5a4bd8;--border:#d8dae6;
-    --free-text:#0b5a2e;--soon-text:#7a4700;--booked-text:#7d1c11;
-    --seated-bg:#e0493a;--seated-border:#b82f20;
-    --leave-text:#0b5a2e;--link:#4f41c8;
-    --overlay:rgba(25,25,40,.45);--shadow:rgba(30,30,60,.22);
-    --danger-bg:rgba(224,73,58,.10);--danger-border:rgba(224,73,58,.35);--danger-text:#b32a1a;
-    --wa-bg:#1a9a4d;--wa-border:#1a9a4d;
+    --bg:#f2e6d1; --bg2:#f8efdf;
+    --panel:#fcf6eb; --panel2:#f0e1c8; --panel3:#e6d2b2;
+    --text:#2b180f; --muted:#7e6452;
+    --green:#4f7a3d; --green-dim:#d8e5c5;
+    --orange:#b96f1c; --orange-dim:#f4dab4;
+    --red:#ad3d2a; --red-dim:#f5ccbf;
+    --accent:#8b2e21; --accent-strong:#a53b29;
+    --gold:#b07a2d; --gold-bright:#7c4d19; --gold-ink:#7c4d19; --gold-dim:#c9a56b;
+    --plaque-1:#dfbd7d; --plaque-2:#c29348; --plaque-text:#24130b;
+    --border:#d8c2a2; --border-soft:rgba(139,46,33,.16);
+    --free-text:#2f4b23; --soon-text:#6e410d; --booked-text:#6e1d12;
+    --seated-bg:#a63b28; --seated-border:#7c2519;
+    --leave-text:#2f4b23; --link:#8a3a24;
+    --overlay:rgba(32,18,10,.48); --shadow:rgba(60,35,14,.2);
+    --danger-bg:rgba(173,61,42,.10); --danger-border:rgba(173,61,42,.35); --danger-text:#8f2919;
+    --wa-bg:#3f7a45; --wa-border:#3f7a45;
+    --grain:rgba(120,80,30,.025);
+    --plan-bg1:#fbf3e3; --plan-bg2:#f0e2c8; --plan-line:rgba(139,46,33,.05);
+    --plan-inset:rgba(120,80,30,.07);
+    --stage-1:#e6d2ab; --stage-2:#d6ba86; --stage-text:#6d2a1d;
+    --table-shadow:0 2px 5px rgba(80,45,15,.18);
+    --zone-shadow:0 1px 0 rgba(255,255,255,.5);
+    --pulse:rgba(139,46,33,.24);
+    --on-accent:#fff7ec;
   }
   html{color-scheme:dark}
   html[data-theme="light"]{color-scheme:light}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px}
-  body{min-height:100vh;display:flex;flex-direction:column;transition:background .2s,color .2s}
+  body{min-height:100vh;display:flex;flex-direction:column;transition:background .2s,color .2s;
+    background:
+      radial-gradient(1100px 560px at 12% -8%, rgba(215,160,90,.11), transparent 60%),
+      radial-gradient(900px 520px at 100% 0%, rgba(162,58,40,.12), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 360px);
+    background-attachment:fixed}
+  html[data-theme="light"] body{
+    background:
+      radial-gradient(1100px 560px at 12% -8%, rgba(176,122,45,.14), transparent 60%),
+      radial-gradient(900px 520px at 100% 0%, rgba(139,46,33,.08), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 360px);
+    background-attachment:fixed}
 
-  header{position:sticky;top:0;z-index:50;background:var(--panel);
-    border-bottom:1px solid var(--border);padding:10px 12px 8px;
-    display:flex;flex-direction:column;gap:8px}
-  .top-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .app-title{font-size:17px;font-weight:700;white-space:nowrap}
-  .top-actions{display:flex;align-items:center;gap:6px}
-  .clock{font-size:15px;font-weight:600;color:var(--muted);min-width:42px;text-align:right}
-  .icon-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);
-    background:var(--panel2);color:var(--text);font-size:16px;cursor:pointer;padding:0;
-    display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
+  .svg-sprite{position:absolute;width:0;height:0;overflow:hidden}
+  .ico{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.15em;flex-shrink:0;
+    fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  header{position:sticky;top:0;z-index:50;background:
+      radial-gradient(120% 170% at 50% -40%, rgba(215,160,90,.16), transparent 58%),
+      repeating-linear-gradient(90deg, var(--grain) 0 2px, transparent 2px 11px),
+      linear-gradient(180deg,var(--panel2),var(--panel));
+    border-bottom:1px solid var(--gold-dim);padding:7px 12px 9px;
+    display:flex;flex-direction:column;gap:7px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 4px 18px var(--shadow)}
+  .top-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;
+    min-height:60px}
+  .top-actions{display:flex;align-items:center;gap:6px;min-width:0}
+  .top-actions.left{justify-content:flex-start}
+  .top-actions.right{justify-content:flex-end}
+  .brand{display:flex;align-items:center;justify-content:center;line-height:0;padding:0 2px}
+  .brand-logo{display:block;height:clamp(58px,8.5vw,84px);width:auto;
+    filter:drop-shadow(0 5px 10px rgba(0,0,0,.45))}
+  html[data-theme="light"] .brand-logo{filter:drop-shadow(0 3px 7px rgba(80,45,15,.2))}
+  .logo-dark{display:block}.logo-light{display:none}
+  html[data-theme="light"] .logo-dark{display:none}
+  html[data-theme="light"] .logo-light{display:block}
+  .clock{font-size:15px;font-weight:700;color:var(--gold-ink);min-width:42px;text-align:right;
+    font-variant-numeric:tabular-nums}
+  .icon-btn{width:36px;height:36px;border-radius:11px;border:1px solid var(--border);
+    background:linear-gradient(180deg,var(--panel3),var(--panel2));color:var(--text);
+    font-size:16px;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;
+    line-height:1;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  .icon-btn .ico{width:18px;height:18px}
   .icon-btn:active{transform:scale(.93)}
-  .icon-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .icon-btn.on{background:linear-gradient(180deg,var(--plaque-1),var(--plaque-2));
+    border-color:var(--gold);color:var(--plaque-text)}
   .icon-btn.hidden{display:none}
   .tabs{display:flex;gap:5px}
-  .tab{flex:1;text-align:center;padding:8px 2px;border-radius:10px;background:var(--panel2);
-    color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;
-    overflow:hidden;text-overflow:ellipsis}
-  .tab.active{background:var(--accent);color:#fff}
-  .badge{font-size:11px;opacity:.8;font-weight:700}
-  @media (max-width:380px){ .app-title{font-size:15px} }
+  .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;text-align:center;
+    padding:8px 3px;border-radius:10px;border:1px solid transparent;background:var(--panel2);
+    color:var(--muted);font-family:Georgia,'Times New Roman',serif;font-size:12.5px;font-weight:700;
+    cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+    transition:background .15s,color .15s}
+  .tab .ico{width:15px;height:15px;opacity:.85}
+  .tab.active{background:linear-gradient(180deg,var(--plaque-1),var(--plaque-2));
+    border-color:rgba(255,255,255,.18);color:var(--plaque-text);
+    box-shadow:0 3px 9px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.28)}
+  .badge{font-size:11px;opacity:.85;font-weight:700}
+  @media (max-width:380px){
+    header{padding-left:8px;padding-right:8px}
+    .top-row{gap:4px;min-height:54px}
+    .top-actions{gap:4px}
+    .icon-btn{width:33px;height:33px;border-radius:10px}
+    .icon-btn .ico{width:17px;height:17px}
+    .clock{font-size:13.5px;min-width:36px}
+    .tab{font-size:11.5px;gap:3px;padding:7px 2px}
+    .tab .ico{width:13px;height:13px}
+  }
 
   main{flex:1;padding:10px}
   .view{display:none}.view.active{display:block}
 
-  .legend{display:flex;flex-wrap:wrap;gap:10px;padding:8px 10px;margin-bottom:10px;
-    background:var(--panel);border-radius:12px;font-size:12px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:8px 10px;margin-bottom:10px;
+    background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--border);
+    border-radius:12px;font-size:12px;color:var(--muted);box-shadow:0 2px 8px var(--shadow)}
   .legend-item{display:flex;align-items:center;gap:5px;white-space:nowrap}
-  .dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+  .dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;
+    box-shadow:0 0 0 2px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.3)}
 
-  .date-bar{display:flex;align-items:center;gap:6px;padding:6px;margin-bottom:10px;
-    background:var(--panel);border-radius:12px}
-  .date-btn{width:40px;height:40px;flex-shrink:0;border:none;border-radius:10px;
-    background:var(--panel2);color:var(--text);font-size:22px;line-height:1;cursor:pointer;
-    display:flex;align-items:center;justify-content:center}
-  .date-btn:active{transform:scale(.94)}
-  #map-date,#wdate{flex:1;min-width:0;height:40px;padding:0 10px;border-radius:10px;
-    border:1px solid var(--border);background:var(--panel2);color:var(--text);
-    font-size:15px;font-weight:600;font-family:inherit}
-  .date-today{height:40px;flex-shrink:0;padding:0 12px;border:none;border-radius:10px;
-    background:var(--accent);color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+  .date-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;
+    padding:7px 8px;margin-bottom:10px;background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--border);border-radius:14px;
+    box-shadow:0 3px 10px var(--shadow), inset 0 1px 0 rgba(255,255,255,.04)}
+  .date-nav{grid-column:2;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+  .date-btn{width:36px;height:36px;flex-shrink:0;border:1px solid var(--border);border-radius:9px;
+    background:var(--panel2);color:var(--gold-ink);font-size:22px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-family:inherit}
+  .date-btn:active{transform:scale(.94);background:var(--panel3)}
+  #map-date,#wdate{flex:0 0 auto;width:138px;max-width:40vw;min-width:0;height:36px;padding:0 8px;
+    border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--text);
+    font-size:14.5px;font-weight:700;font-family:inherit;text-align:center}
+  #map-date:focus,#wdate:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--border-soft)}
+  .date-today{grid-column:3;justify-self:end;height:36px;flex-shrink:0;padding:0 11px;
+    border:1px solid var(--gold-dim);border-radius:9px;
+    background:linear-gradient(180deg,var(--accent-strong),var(--accent));color:var(--on-accent);
+    font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
   .date-today:active{transform:scale(.96)}
-  .date-today.hidden{visibility:hidden}
+  .date-today.hidden{display:none}
+  @media (max-width:360px){
+    .date-bar{row-gap:5px}
+    .date-today{grid-column:2;grid-row:2;justify-self:center}
+  }
   .detail-sub{font-size:13px;color:var(--muted);margin:-6px 0 12px;font-weight:600}
 
-  /* панель редактирования схемы */
-  .plan-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
-  .tool-btn{padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);
-    color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
-    touch-action:manipulation}
+  /* расстановка столов */
+  .plan-toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;margin-bottom:10px}
+  .tool-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;
+    border-radius:10px;border:1px solid var(--border);
+    background:linear-gradient(180deg,var(--panel),var(--panel2));color:var(--text);
+    font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;touch-action:manipulation;
+    box-shadow:0 2px 6px var(--shadow), inset 0 1px 0 rgba(255,255,255,.04)}
+  .tool-btn .ico{width:16px;height:16px}
   .tool-btn:active{transform:scale(.97)}
-  .tool-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tool-btn.active{background:linear-gradient(180deg,var(--plaque-1),var(--plaque-2));
+    border-color:var(--gold);color:var(--plaque-text)}
   .tool-btn.hidden{display:none}
-  .edit-hint{font-size:12px;color:var(--muted);width:100%;line-height:1.35}
+  .edit-hint{font-size:12px;color:var(--muted);width:100%;line-height:1.45;text-align:center;padding:0 6px}
   .edit-hint.hidden{display:none}
 
   .plan-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
-    margin:0 -10px;padding:0 10px 4px}
-  .plan{position:relative;width:100%;margin:0 auto;
-    aspect-ratio:1239/861;container-type:inline-size}
-  .plan-block{position:absolute;border-radius:6px;background:var(--panel2);
-    border:1px solid var(--border)}
+    margin:0 -10px;padding:0 10px 6px}
+  .plan{position:relative;width:100%;margin:0 auto;aspect-ratio:1239/861;container-type:inline-size;
+    border-radius:16px;
+    background:
+      radial-gradient(circle at 18% 18%, rgba(215,160,90,.08), transparent 34%),
+      radial-gradient(circle at 82% 78%, rgba(162,58,40,.07), transparent 36%),
+      repeating-linear-gradient(0deg, var(--plan-line) 0 1px, transparent 1px 18px),
+      repeating-linear-gradient(90deg, var(--plan-line) 0 1px, transparent 1px 18px),
+      linear-gradient(180deg,var(--plan-bg1),var(--plan-bg2));
+    box-shadow:inset 0 0 0 1px var(--border), inset 0 0 70px var(--plan-inset),
+      0 6px 20px var(--shadow)}
+  .plan-block{position:absolute;border-radius:6px;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 1px, transparent 1px 28px),
+      linear-gradient(180deg,var(--panel3),var(--panel2));
+    border:1px solid var(--border);box-shadow:inset 0 0 12px rgba(0,0,0,.28)}
   .plan-stage{position:absolute;display:flex;align-items:center;justify-content:center;
-    border-radius:10px;background:var(--panel);border:1px dashed var(--border);
-    color:var(--muted);font-size:clamp(12px,2.6cqw,100px);font-weight:600;letter-spacing:1px}
-  .plan-zone-title{position:absolute;font-size:clamp(8px,1.25cqw,50px);font-weight:700;
-    color:var(--muted);letter-spacing:.4px;white-space:nowrap}
+    border-radius:10px;background:linear-gradient(180deg,var(--stage-1),var(--stage-2));
+    border:1px solid var(--gold-dim);color:var(--stage-text);
+    font-family:Georgia,'Times New Roman',serif;font-size:clamp(12px,2.6cqw,100px);font-weight:700;
+    letter-spacing:2px;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 2px 6px rgba(0,0,0,.22)}
+  .plan-zone-title{position:absolute;font-family:Georgia,'Times New Roman',serif;
+    font-size:clamp(8px,1.25cqw,50px);font-weight:700;color:var(--gold-ink);
+    letter-spacing:.6px;white-space:nowrap;text-shadow:var(--zone-shadow)}
 
   .table{position:absolute;display:flex;align-items:center;justify-content:center;
     border-radius:clamp(3px,.5cqw,24px);border:2px solid transparent;
     cursor:pointer;user-select:none;touch-action:manipulation;
-    transition:transform .1s,background .3s}
+    transition:transform .1s,background .3s;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10), var(--table-shadow)}
   .table:active{transform:scale(.93)}
   .table .num{font-weight:700;font-size:clamp(7px,1.05cqw,44px);line-height:1}
   .table .cap{position:absolute;right:7%;bottom:5%;font-size:clamp(5px,.72cqw,30px);
-    opacity:.75;line-height:1}
+    opacity:.78;line-height:1}
   .table .dot-ind{position:absolute;top:-4px;right:-4px;width:clamp(7px,1cqw,36px);
-    height:clamp(7px,1cqw,36px);border-radius:50%;border:2px solid var(--panel);background:#fff}
+    height:clamp(7px,1cqw,36px);border-radius:50%;border:2px solid var(--panel);background:#fff6e6;
+    box-shadow:0 1px 3px rgba(0,0,0,.35)}
   .waiter-ind{position:absolute;top:6%;left:7%;font-size:clamp(5px,.7cqw,28px);font-weight:700;
-    line-height:1.15;background:rgba(0,0,0,.45);color:#fff;border-radius:4px;padding:0 3px;
-    pointer-events:none}
+    line-height:1.15;background:rgba(20,10,5,.62);color:#fff7ea;border-radius:4px;padding:0 3px;
+    border:1px solid rgba(242,207,147,.22);pointer-events:none}
   .plan.editing .table{cursor:grab;touch-action:none;transition:none}
   .plan.editing .table:active{transform:none}
-  .table.dragging{z-index:20;outline:2px solid var(--accent);outline-offset:2px;opacity:.95;
+  .table.dragging{z-index:20;outline:2px solid var(--gold-bright);outline-offset:2px;opacity:.95;
     box-shadow:0 6px 18px var(--shadow)}
   .table.merged .merged-cell{position:absolute;box-sizing:border-box;
     border-radius:clamp(3px,.5cqw,24px);border:2px solid transparent;pointer-events:auto;
@@ -135,113 +246,141 @@
   .table.merged .cap,.table.merged .dot-ind,.table.merged .waiter-ind,
   .table.merged .unmerge-ind{z-index:3}
   .table.merged.dragging{outline:none;box-shadow:none;opacity:.95;
-    filter:drop-shadow(0 0 2px var(--accent)) drop-shadow(0 6px 14px var(--shadow))}
+    filter:drop-shadow(0 0 2px var(--gold-bright)) drop-shadow(0 6px 14px var(--shadow))}
   .table.merged.move-source{outline:none;opacity:1}
-  .table.merged.move-source .merged-cell{outline:3px dashed var(--accent);outline-offset:2px;opacity:.55}
+  .table.merged.move-source .merged-cell{outline:3px dashed var(--gold-bright);outline-offset:2px;opacity:.55}
   .table.merged.move-target{box-shadow:none;animation:none}
-  .table.merged.move-target .merged-cell{box-shadow:0 0 0 3px var(--accent);
+  .table.merged.move-target .merged-cell{box-shadow:0 0 0 3px var(--gold-bright);
     animation:movePulse 1.3s ease-in-out infinite}
   .table .unmerge-ind{position:absolute;left:7%;bottom:5%;font-size:clamp(6px,.8cqw,28px);
-    line-height:1;opacity:.75;pointer-events:none}
-  .align-guide{position:absolute;background:var(--accent);opacity:.85;pointer-events:none;z-index:15}
+    line-height:1;opacity:.8;pointer-events:none;display:flex;align-items:center;justify-content:center}
+  .table .unmerge-ind .ico{width:clamp(7px,.95cqw,32px);height:clamp(7px,.95cqw,32px)}
+  .align-guide{position:absolute;background:var(--gold-bright);opacity:.85;pointer-events:none;z-index:15}
   .align-guide.v{top:0;bottom:0;width:2px;margin-left:-1px}
   .align-guide.h{left:0;right:0;height:2px;margin-top:-1px}
 
-  /* режим пересадки: баннер и подсветка столов на схеме */
+  /* режим пересадки: выбор свободного стола на схеме */
   .move-banner{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:10px 12px;
-    border-radius:12px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;line-height:1.35}
+    border-radius:12px;border:1px solid var(--gold-dim);
+    background:linear-gradient(180deg,var(--accent-strong),var(--accent));color:var(--on-accent);
+    font-size:13px;font-weight:600;line-height:1.35;
+    box-shadow:0 4px 12px var(--shadow)}
   .move-banner.hidden{display:none}
-  .move-banner-text{flex:1;min-width:0}
-  .move-banner .tool-btn{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);
-    color:#fff;padding:7px 12px;flex-shrink:0}
+  .move-banner-text{flex:1;min-width:0;display:flex;align-items:center;gap:7px}
+  .move-banner-text .ico{width:18px;height:18px}
+  .move-banner .tool-btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);
+    color:#fff7ec;padding:7px 12px;flex-shrink:0;box-shadow:none}
   .plan.moving .table{cursor:pointer}
-  .table.move-source{outline:3px dashed var(--accent);outline-offset:2px;opacity:.55}
-  .table.move-target{z-index:5;box-shadow:0 0 0 3px var(--accent);animation:movePulse 1.3s ease-in-out infinite}
+  .table.move-source{outline:3px dashed var(--gold-bright);outline-offset:2px;opacity:.55}
+  .table.move-target{z-index:5;box-shadow:0 0 0 3px var(--gold-bright);animation:movePulse 1.3s ease-in-out infinite}
   .table.move-blocked{opacity:.35;filter:grayscale(.5)}
   @keyframes movePulse{
-    0%,100%{box-shadow:0 0 0 2px var(--accent)}
-    50%{box-shadow:0 0 0 6px rgba(108,92,231,.35)}
+    0%,100%{box-shadow:0 0 0 2px var(--gold-bright)}
+    50%{box-shadow:0 0 0 6px var(--pulse)}
   }
 
   .zoom-ctrls{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));
     z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;
-    padding:6px;background:var(--panel);border:1px solid var(--border);
+    padding:6px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--gold-dim);
     border-radius:16px;box-shadow:0 6px 20px var(--shadow)}
-  .zoom-btn{width:48px;height:48px;border:none;border-radius:12px;background:var(--panel2);
-    color:var(--text);font-size:28px;font-weight:600;line-height:1;cursor:pointer;
+  .zoom-btn{width:48px;height:48px;border:1px solid var(--border);border-radius:12px;
+    background:linear-gradient(180deg,var(--panel3),var(--panel2));color:var(--text);
+    font-size:28px;font-weight:600;line-height:1;cursor:pointer;
     display:flex;align-items:center;justify-content:center;touch-action:manipulation}
-  .zoom-btn:active{background:var(--accent);transform:scale(.93)}
+  .zoom-btn:active{background:var(--accent);border-color:var(--gold-dim);color:var(--on-accent);transform:scale(.93)}
   .zoom-btn:disabled{opacity:.35;pointer-events:none}
   .zoom-pct{width:48px;height:30px;border:none;border-radius:9px;background:transparent;
-    color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;padding:0;
+    color:var(--gold-ink);font-size:11px;font-weight:700;cursor:pointer;padding:0;
     font-family:inherit;touch-action:manipulation}
   .zoom-pct:active{color:var(--text)}
 
-  .table.free{background:var(--green-dim);border-color:var(--green);color:var(--free-text)}
-  .table.soon{background:var(--orange-dim);border-color:var(--orange);color:var(--soon-text)}
-  .table.booked{background:var(--red-dim);border-color:var(--red);color:var(--booked-text)}
-  .table.seated{background:var(--seated-bg);border-color:var(--seated-border);color:#fff}
-  .merged-cell.free{background:var(--green-dim);border-color:var(--green)}
-  .merged-cell.soon{background:var(--orange-dim);border-color:var(--orange)}
-  .merged-cell.booked{background:var(--red-dim);border-color:var(--red)}
-  .merged-cell.seated{background:var(--seated-bg);border-color:var(--seated-border)}
+  .table.free{background-color:var(--green-dim);border-color:var(--green);color:var(--free-text)}
+  .table.soon{background-color:var(--orange-dim);border-color:var(--orange);color:var(--soon-text)}
+  .table.booked{background-color:var(--red-dim);border-color:var(--red);color:var(--booked-text)}
+  .table.seated{background-color:var(--seated-bg);border-color:var(--seated-border);color:#fff}
+  .table{background-image:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.10))}
+  .merged-cell{background-image:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.10))}
+  .merged-cell.free{background-color:var(--green-dim);border-color:var(--green)}
+  .merged-cell.soon{background-color:var(--orange-dim);border-color:var(--orange)}
+  .merged-cell.booked{background-color:var(--red-dim);border-color:var(--red)}
+  .merged-cell.seated{background-color:var(--seated-bg);border-color:var(--seated-border)}
   .table.merged{display:block;background:transparent;border-color:transparent;border-radius:0;
-    pointer-events:none}
+    pointer-events:none;box-shadow:none}
   .table.merged.dragging{outline:none;box-shadow:none;opacity:.95;
-    filter:drop-shadow(0 0 2px var(--accent)) drop-shadow(0 6px 14px var(--shadow))}
+    filter:drop-shadow(0 0 2px var(--gold-bright)) drop-shadow(0 6px 14px var(--shadow))}
   .table.merged.move-source{outline:none;opacity:1}
   .table.merged.move-target{box-shadow:none;animation:none}
   .table.merged.move-blocked{filter:grayscale(.5)}
 
   /* карточки броней + свайп влево для отмены */
-  .swipe-wrap{position:relative;margin-bottom:8px;border-radius:12px;overflow:hidden;background:var(--red)}
+  .swipe-wrap{position:relative;margin-bottom:8px;border-radius:14px;overflow:hidden;background:var(--red)}
   .swipe-actions{position:absolute;top:0;right:0;bottom:0;width:112px;display:flex}
-  .swipe-cancel{width:100%;height:100%;border:none;background:var(--red);color:#fff;
-    font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;
-    align-items:center;justify-content:center;text-align:center;padding:0 6px;line-height:1.25}
+  .swipe-cancel{width:100%;height:100%;border:none;background:linear-gradient(180deg,var(--red),var(--accent));
+    color:#fff7ec;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;
+    align-items:center;justify-content:center;text-align:center;padding:0 6px;line-height:1.3;gap:3px}
+  .swipe-cancel .ico{width:15px;height:15px}
   .swipe-cancel:active{filter:brightness(.9)}
-  .booking-card{background:var(--panel);border-radius:12px;padding:12px;margin-bottom:8px;
-    border-left:4px solid var(--orange);display:flex;justify-content:space-between;
-    align-items:center;gap:10px;position:relative;z-index:1;touch-action:pan-y;
-    transition:transform .18s ease;will-change:transform}
+  .booking-card{background:linear-gradient(180deg,var(--panel),var(--panel2));border-radius:14px;
+    padding:12px;margin-bottom:8px;border:1px solid var(--border);border-left:4px solid var(--orange);
+    display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1;
+    touch-action:pan-y;transition:transform .18s ease;will-change:transform;
+    box-shadow:0 3px 10px var(--shadow)}
   .swipe-wrap .booking-card{margin-bottom:0}
   .booking-card.seated{border-left-color:var(--red)}
   .booking-card .info{flex:1;min-width:0}
-  .booking-card .name{font-weight:700;font-size:15px;margin-bottom:3px}
-  .booking-card .meta{font-size:12px;color:var(--muted);line-height:1.5}
-  .booking-card .time-badge{font-weight:700;font-size:16px}
+  .booking-card .name{font-weight:700;font-size:15px;margin-bottom:4px;font-family:Georgia,'Times New Roman',serif;letter-spacing:.1px}
+  .booking-card .meta{font-size:12px;color:var(--muted);line-height:1.55}
+  .booking-card .time-badge{font-weight:700;font-size:17px;color:var(--gold-ink);font-variant-numeric:tabular-nums}
   .booking-card .actions{display:flex;flex-direction:column;gap:5px}
-  .btn-icon{width:34px;height:34px;border-radius:9px;border:none;background:var(--panel2);
-    color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;
-    padding:0;line-height:1}
-  .btn-icon.check{background:var(--red);color:#fff}
-  .btn-icon.check.done{background:var(--green);color:#fff}
-  .btn-icon.ok{background:var(--green);color:#fff}
+  .btn-icon{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);
+    background:linear-gradient(180deg,var(--panel3),var(--panel2));color:var(--text);
+    font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    padding:0;line-height:1;flex-shrink:0}
+  .btn-icon .ico{width:17px;height:17px}
+  .btn-icon.check{background:linear-gradient(180deg,var(--accent-strong),var(--accent));
+    border-color:var(--gold-dim);color:var(--on-accent)}
+  .btn-icon.check.done{background:var(--green);border-color:var(--green);color:#fff}
+  .btn-icon.ok{background:var(--green);border-color:var(--green);color:#fff}
   .btn-icon.danger{background:var(--danger-bg);color:var(--danger-text);border:1px solid var(--danger-border)}
-  .empty-state{text-align:center;color:var(--muted);padding:40px 20px;font-size:14px}
+  .empty-state{text-align:center;color:var(--muted);padding:36px 20px;font-size:14px;
+    font-family:Georgia,'Times New Roman',serif;font-style:italic;line-height:1.55}
+  .empty-state::before{content:'';display:block;width:64px;height:1px;margin:0 auto 14px;
+    background:linear-gradient(90deg,transparent,var(--gold-dim),transparent)}
+  .empty-state .empty-ico{display:block;margin:0 auto 10px;width:40px;height:40px;
+    color:var(--gold);opacity:.85}
 
   .overlay{position:fixed;inset:0;z-index:100;background:var(--overlay);
-    display:none;align-items:flex-end}
+    display:none;align-items:flex-end;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
   .overlay.open{display:flex}
-  .modal{background:var(--panel);width:100%;max-height:88vh;overflow-y:auto;
-    border-radius:20px 20px 0 0;padding:16px 16px 24px}
-  .modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;
+  .modal{background:linear-gradient(180deg,var(--panel2),var(--panel));width:100%;max-height:88vh;
+    overflow-y:auto;border-radius:22px 22px 0 0;padding:16px 16px 24px;
+    border-top:1px solid var(--gold-dim);box-shadow:0 -12px 40px var(--shadow)}
+  .modal-handle{width:44px;height:4px;background:var(--gold-dim);border-radius:2px;
     margin:0 auto 12px}
-  .modal h2{margin:0 0 12px;font-size:18px}
+  .modal h2{margin:0 0 12px;font-size:19px;font-family:Georgia,'Times New Roman',serif;
+    color:var(--gold-ink);letter-spacing:.2px}
   .field{margin-bottom:12px}
   .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
   .field input,.field select{width:100%;padding:11px 12px;background:var(--panel2);
     border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;font-family:inherit}
+  .field input:focus,.field select:focus,.waiter-add input:focus,.sync-join input:focus{
+    outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--border-soft)}
   .field-row{display:flex;gap:8px}.field-row .field{flex:1;min-width:0}
-  .btn-primary{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;
-    border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-top:4px;font-family:inherit}
-  .btn-primary.btn-leave{background:var(--green-dim);color:var(--leave-text)}
-  .btn-secondary{width:100%;padding:12px;background:var(--panel2);color:var(--text);
+  .btn-primary{width:100%;padding:14px;display:flex;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(180deg,var(--accent-strong),var(--accent));color:var(--on-accent);
+    border:1px solid var(--gold-dim);border-radius:12px;font-size:15.5px;font-weight:700;cursor:pointer;
+    margin-top:4px;font-family:inherit;box-shadow:0 3px 10px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.12)}
+  .btn-primary.btn-leave{background:var(--green-dim);border-color:var(--green);color:var(--leave-text)}
+  .btn-secondary{width:100%;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(180deg,var(--panel3),var(--panel2));color:var(--text);
     border:1px solid var(--border);border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;
-    margin-top:8px;font-family:inherit}
-  .btn-danger{width:100%;padding:12px;background:var(--danger-bg);color:var(--danger-text);
+    margin-top:8px;font-family:inherit;box-shadow:0 2px 6px var(--shadow)}
+  .btn-danger{width:100%;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--danger-bg);color:var(--danger-text);
     border:1px solid var(--danger-border);border-radius:12px;font-size:15px;font-weight:600;
     cursor:pointer;margin-top:8px;font-family:inherit}
+  .btn-primary .ico,.btn-secondary .ico,.btn-danger .ico,.btn-contact .ico{width:18px;height:18px}
   .btn-primary:active,.btn-secondary:active,.btn-danger:active{transform:scale(.985)}
   .detail-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;
     border-bottom:1px solid var(--border);font-size:14px}
@@ -254,20 +393,23 @@
   .status-pill.booked{background:var(--red-dim);color:var(--booked-text)}
   .status-pill.seated{background:var(--seated-bg);color:#fff}
 
-  .detail-card{background:var(--panel2);border-radius:12px;padding:12px;margin-bottom:10px}
+  .detail-card{background:var(--panel2);border:1px solid var(--border);border-radius:14px;
+    padding:12px;margin-bottom:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
   .detail-section-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;
-    letter-spacing:.5px;margin:4px 0 6px}
+    letter-spacing:.8px;margin:4px 0 6px}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
   .chip{padding:7px 12px;border-radius:20px;border:1px solid var(--border);background:var(--panel2);
     color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
     touch-action:manipulation}
-  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
-  .waiter-empty{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.4}
+  .chip.active{background:linear-gradient(180deg,var(--plaque-1),var(--plaque-2));
+    border-color:var(--gold);color:var(--plaque-text)}
+  .waiter-empty{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.45}
   .phone-link{color:var(--link);text-decoration:none;font-weight:700}
   .contact-btns{display:flex;gap:8px;margin-top:10px}
   .btn-contact{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 8px;
     border-radius:10px;text-decoration:none;font-size:14px;font-weight:700;border:1px solid var(--border);
-    background:var(--panel);color:var(--text);text-align:center;white-space:nowrap}
+    background:linear-gradient(180deg,var(--panel3),var(--panel2));color:var(--text);text-align:center;
+    white-space:nowrap}
   .btn-contact.wa{background:var(--wa-bg);border-color:var(--wa-border);color:#fff}
   .btn-contact:active{transform:scale(.97)}
 
@@ -292,16 +434,18 @@
   .waiter-add{display:flex;gap:8px;margin-bottom:10px}
   .waiter-add input{flex:1;min-width:0;padding:11px 12px;background:var(--panel);
     border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;font-family:inherit}
-  .waiter-add button{padding:0 16px;border:none;border-radius:10px;background:var(--accent);color:#fff;
+  .waiter-add button{padding:0 16px;border:1px solid var(--gold-dim);border-radius:10px;
+    background:linear-gradient(180deg,var(--accent-strong),var(--accent));color:var(--on-accent);
     font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
   .waiter-add button:active{transform:scale(.96)}
-  .waiter-card{background:var(--panel);border-radius:12px;padding:12px;margin-bottom:8px}
+  .waiter-card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--border);
+    border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 3px 10px var(--shadow)}
   .waiter-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .waiter-name{font-weight:700;font-size:16px}
+  .waiter-name{font-weight:700;font-size:16px;font-family:Georgia,'Times New Roman',serif}
   .waiter-actions{display:flex;gap:5px;flex-shrink:0}
   .waiter-actions .btn-icon{width:32px;height:32px;font-size:14px}
   .waiter-rename-input{flex:1;min-width:0;padding:7px 10px;background:var(--panel2);
-    border:1px solid var(--accent);border-radius:9px;color:var(--text);font-size:16px;
+    border:1px solid var(--gold);border-radius:9px;color:var(--text);font-size:16px;
     font-weight:700;font-family:inherit;outline:none}
   .waiter-confirm{margin-top:10px;padding:10px;border-radius:10px;background:var(--danger-bg);
     border:1px solid var(--danger-border);font-size:13px;line-height:1.4;color:var(--text)}
@@ -322,25 +466,28 @@
   .tchip.done{opacity:.65}
 
   .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));
-    transform:translateX(-50%) translateY(16px);background:var(--panel);color:var(--text);
-    border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;gap:14px;
-    align-items:center;box-shadow:0 8px 24px var(--shadow);z-index:200;opacity:0;pointer-events:none;
-    transition:opacity .2s,transform .2s;max-width:calc(100vw - 24px);font-size:14px}
+    transform:translateX(-50%) translateY(16px);background:linear-gradient(180deg,var(--panel2),var(--panel));
+    color:var(--text);border:1px solid var(--gold-dim);border-radius:13px;padding:12px 14px;display:flex;
+    gap:14px;align-items:center;box-shadow:0 8px 24px var(--shadow);z-index:200;opacity:0;
+    pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 24px);font-size:14px}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
   .toast button{border:none;background:none;color:var(--link);font-weight:700;font-size:14px;
     cursor:pointer;font-family:inherit;white-space:nowrap;padding:4px 2px}
 
   /* общий доступ / синхронизация между устройствами */
-  .sync-info{font-size:13.5px;line-height:1.5;color:var(--muted);margin:0 0 12px}
+  .sync-info{font-size:13.5px;line-height:1.55;color:var(--muted);margin:0 0 12px}
   .sync-info b{color:var(--text)}
+  .sync-info.warn{display:flex;gap:7px;align-items:flex-start}
+  .sync-info.warn .ico{width:18px;height:18px;margin-top:2px;color:var(--orange);flex-shrink:0}
   .sync-section-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;
-    letter-spacing:.5px;margin:16px 0 8px}
+    letter-spacing:.8px;margin:16px 0 8px}
   .sync-code{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:700;letter-spacing:1px;
     text-align:center;padding:12px 10px;border-radius:12px;background:var(--panel2);
-    border:1px dashed var(--border);word-break:break-all;user-select:all;-webkit-user-select:all;
-    margin-bottom:8px}
+    border:1px dashed var(--gold-dim);word-break:break-all;user-select:all;-webkit-user-select:all;
+    margin-bottom:8px;color:var(--gold-ink)}
   .sync-link{font-size:12px;color:var(--muted);word-break:break-all;background:var(--panel2);
-    border-radius:10px;padding:8px 10px;margin-bottom:8px;user-select:all;-webkit-user-select:all}
+    border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;
+    user-select:all;-webkit-user-select:all}
   .sync-row{display:flex;gap:8px;margin-bottom:8px}
   .sync-row .btn-secondary{margin-top:0;flex:1;padding:10px 8px;font-size:14px}
   .sync-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:12px}
@@ -352,38 +499,75 @@
   .sync-join input{flex:1;min-width:0;padding:11px 12px;background:var(--panel2);
     border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;
     font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
-  .sync-join button{padding:0 14px;border:none;border-radius:10px;background:var(--accent);color:#fff;
+  .sync-join button{padding:0 14px;border:1px solid var(--gold-dim);border-radius:10px;
+    background:linear-gradient(180deg,var(--accent-strong),var(--accent));color:var(--on-accent);
     font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
   .sync-join button:active{transform:scale(.96)}
 </style>
 </head>
 <body>
 
+<svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="ic-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></symbol>
+  <symbol id="ic-install" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M12 6.5v7.5m0 0-3-3m3 3 3-3"/><path d="M10.3 18.7h3.4"/></symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 0 0-12 0c0 6.5-2.7 6.5-2.7 8.5h17.4c0-2-2.7-2-2.7-8.5Z"/><path d="M9.8 20.5a2.3 2.3 0 0 0 4.4 0"/></symbol>
+  <symbol id="ic-bell-off" viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 0 0-11.2-3M6 8.5c0 6.5-2.7 6.5-2.7 8.5h13.2"/><path d="M9.8 20.5a2.3 2.3 0 0 0 4.4 0"/><path d="M3.5 3.5l17 17"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M20 14.7A8.6 8.6 0 0 1 9.3 4a8.6 8.6 0 1 0 10.7 10.7Z"/><path d="M17 3.6l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-map" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 4v16"/></symbol>
+  <symbol id="ic-book" viewBox="0 0 24 24"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2V4.5Z"/><path d="M5 16.5h13M8.5 8h6M8.5 11.5h4"/></symbol>
+  <symbol id="ic-hourglass" viewBox="0 0 24 24"><path d="M6 3.5h12M6 20.5h12M7.2 3.5c0 4 3.8 5.3 3.8 8.5s-3.8 4.5-3.8 8.5M16.8 3.5c0 4-3.8 5.3-3.8 8.5s3.8 4.5 3.8 8.5"/></symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20.5c.8-4 3.5-6 7-6s6.2 2 7 6"/></symbol>
+  <symbol id="ic-plan" viewBox="0 0 24 24"><rect x="3" y="4" width="11.5" height="9.5" rx="1.5"/><path d="M7.8 4v9.5M3 8.7h11.5"/><path d="M13.7 20.7 20.6 13.8l-2-2-6.9 6.9-.7 2.7 2.7-.7Z"/></symbol>
+  <symbol id="ic-magnet" viewBox="0 0 24 24"><path d="M6 4v9a6 6 0 0 0 12 0V4h-4v9a2 2 0 0 1-4 0V4Z"/><path d="M6 8h4M14 8h4"/></symbol>
+  <symbol id="ic-reset" viewBox="0 0 24 24"><path d="M4 4v5.5h5.5"/><path d="M5.2 14.5a7.8 7.8 0 1 0 1.6-7.5L4 9.5"/></symbol>
+  <symbol id="ic-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.4"/><circle cx="6" cy="17.5" r="2.4"/><path d="M8.1 7.7 20 17.5M8.1 16.3 20 6.5"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="ic-pencil" viewBox="0 0 24 24"><path d="M4 20l1.2-4.4L16.6 4.2a2 2 0 0 1 2.9 2.9L8.1 18.5 4 20Z"/><path d="M14.7 6.1l3.2 3.2"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.3h5V7M6.7 7l1 13h8.6l1-13"/><path d="M10.3 11v5.5M13.7 11v5.5"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ic-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h4l1.5 4-2.2 1.6a13 13 0 0 0 5.1 5.1l1.6-2.2 4 1.5v4a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/></symbol>
+  <symbol id="ic-whatsapp" viewBox="0 0 24 24"><path d="M20.4 11.7a8.4 8.4 0 0 1-12.5 7.3L3.6 20.4l1.5-4.2A8.4 8.4 0 1 1 20.4 11.7Z"/><path d="M8.8 8.2c.4-.1.8 0 1 .4l.7 1.3-.7.8a6 6 0 0 0 2.9 2.9l.8-.7 1.3.7c.4.2.5.6.4 1-.2.7-.9 1.2-1.6 1.2-3.2 0-6.2-3-6.2-6.2 0-.8.5-1.4 1.4-1.4Z"/></symbol>
+  <symbol id="ic-warning" viewBox="0 0 24 24"><path d="M12 3.5 21.2 20H2.8L12 3.5Z"/><path d="M12 9v5.2M12 17.3v.2"/></symbol>
+  <symbol id="ic-swap" viewBox="0 0 24 24"><path d="M4 8h15m0 0-3.6-3.6M19 8l-3.6 3.6"/><path d="M20 16H5m0 0 3.6-3.6M5 16l3.6 3.6"/></symbol>
+  <symbol id="ic-chair" viewBox="0 0 24 24"><path d="M7 3.5v10h10v-10M7 13.5 5.6 20.5M17 13.5l1.4 7M7 13.5h10M9 3.5h6"/></symbol>
+  <symbol id="ic-exit" viewBox="0 0 24 24"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10"/><path d="M14 8l4 4-4 4M18 12H9"/></symbol>
+  <symbol id="ic-hop" viewBox="0 0 24 24"><path d="M12 3c2 2 2.8 4.5 2.8 7.5S13.5 16 12 18c-1.5-2-2.8-4.5-2.8-7.5S10 5 12 3Z"/><path d="M9.8 8.5C7 7.5 5 8.3 4 10c2 1.3 4 1.2 6 .2M14.2 8.5c2.8-1 4.8-.2 5.8 1.5-2 1.3-4 1.2-6 .2M9.4 12.5c-2.4-.7-4 0-4.9 1.4 1.7 1.2 3.5 1.1 5.2.2M14.6 12.5c2.4-.7 4 0 4.9 1.4-1.7 1.2-3.5 1.1-5.2.2"/></symbol>
+</svg>
+
 <header>
   <div class="top-row">
-    <div class="app-title">🍽 Брони столов</div>
-    <div class="top-actions">
-      <button class="icon-btn" id="btn-sync" type="button" title="Общий доступ и синхронизация" aria-label="Общий доступ и синхронизация">🔄</button>
-      <button class="icon-btn hidden" id="btn-install" type="button" title="Установить приложение" aria-label="Установить приложение">📲</button>
-      <button class="icon-btn hidden" id="btn-notify" type="button" title="Уведомления о бронях" aria-label="Уведомления о бронях">🔕</button>
-      <button class="icon-btn" id="btn-theme" type="button" title="Светлая тема" aria-label="Сменить тему">☀️</button>
+    <div class="top-actions left">
+      <button class="icon-btn" id="btn-sync" type="button" title="Общий доступ и синхронизация" aria-label="Общий доступ и синхронизация"><svg class="ico" aria-hidden="true"><use href="#ic-sync"></use></svg></button>
+      <button class="icon-btn hidden" id="btn-install" type="button" title="Установить приложение" aria-label="Установить приложение"><svg class="ico" aria-hidden="true"><use href="#ic-install"></use></svg></button>
+    </div>
+    <div class="brand">
+      <img class="brand-logo logo-dark" src="logo-gold.png" alt="Хмельбург">
+      <img class="brand-logo logo-light" src="logo.png" alt="Хмельбург">
+    </div>
+    <div class="top-actions right">
+      <button class="icon-btn hidden" id="btn-notify" type="button" title="Уведомления о бронях" aria-label="Уведомления о бронях"><svg class="ico" aria-hidden="true"><use href="#ic-bell-off"></use></svg></button>
+      <button class="icon-btn" id="btn-theme" type="button" title="Светлая тема" aria-label="Сменить тему"><svg class="ico" aria-hidden="true"><use href="#ic-sun"></use></svg></button>
       <div class="clock" id="clock">--:--</div>
     </div>
   </div>
   <div class="tabs">
-    <div class="tab active" data-view="map">Схема зала</div>
-    <div class="tab" data-view="list">Брони <span class="badge" id="badge-active"></span></div>
-    <div class="tab" data-view="expired">Слетевшие <span class="badge" id="badge-expired"></span></div>
-    <div class="tab" data-view="waiters">Официанты</div>
+    <div class="tab active" data-view="map"><svg class="ico" aria-hidden="true"><use href="#ic-map"></use></svg>Схема зала</div>
+    <div class="tab" data-view="list"><svg class="ico" aria-hidden="true"><use href="#ic-book"></use></svg>Брони <span class="badge" id="badge-active"></span></div>
+    <div class="tab" data-view="expired"><svg class="ico" aria-hidden="true"><use href="#ic-hourglass"></use></svg>Слетевшие <span class="badge" id="badge-expired"></span></div>
+    <div class="tab" data-view="waiters"><svg class="ico" aria-hidden="true"><use href="#ic-user"></use></svg>Официанты</div>
   </div>
 </header>
 
 <main>
   <div class="view active" id="view-map">
     <div class="date-bar">
-      <button class="date-btn" id="date-prev" aria-label="Предыдущий день">‹</button>
-      <input type="date" id="map-date" aria-label="Дата">
-      <button class="date-btn" id="date-next" aria-label="Следующий день">›</button>
+      <div class="date-nav">
+        <button class="date-btn" id="date-prev" aria-label="Предыдущий день">‹</button>
+        <input type="date" id="map-date" aria-label="Дата">
+        <button class="date-btn" id="date-next" aria-label="Следующий день">›</button>
+      </div>
       <button class="date-today hidden" id="date-today">Сегодня</button>
     </div>
     <div class="legend">
@@ -396,9 +580,9 @@
       <button class="tool-btn" id="btn-move-cancel" type="button">Отмена</button>
     </div>
     <div class="plan-toolbar">
-      <button class="tool-btn" id="btn-edit-plan" type="button">✏️ Расставить столы</button>
-      <button class="tool-btn hidden" id="btn-align-toggle" type="button" aria-pressed="true">🧲 Выравнивание: вкл</button>
-      <button class="tool-btn hidden" id="btn-plan-reset" type="button">↺ Сбросить схему</button>
+      <button class="tool-btn" id="btn-edit-plan" type="button"><svg class="ico" aria-hidden="true"><use href="#ic-plan"></use></svg>Расставить столы</button>
+      <button class="tool-btn hidden" id="btn-align-toggle" type="button" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ic-magnet"></use></svg>Выравнивание: вкл</button>
+      <button class="tool-btn hidden" id="btn-plan-reset" type="button"><svg class="ico" aria-hidden="true"><use href="#ic-reset"></use></svg>Сбросить схему</button>
       <div class="edit-hint hidden" id="edit-hint">Перетаскивайте столы пальцем или мышью. При включённом выравнивании столы притягиваются в линию с соседними и к сетке. Поставьте стол впритык к другому — они объединятся в один (нажмите на объединённый стол, чтобы разъединить). Позиции сохраняются автоматически.</div>
     </div>
     <div id="hall-map"></div>
@@ -412,9 +596,11 @@
   <div class="view" id="view-expired"><div id="expired-list"></div></div>
   <div class="view" id="view-waiters">
     <div class="date-bar">
-      <button class="date-btn" id="wdate-prev" aria-label="Предыдущий день">‹</button>
-      <input type="date" id="wdate" aria-label="Дата">
-      <button class="date-btn" id="wdate-next" aria-label="Следующий день">›</button>
+      <div class="date-nav">
+        <button class="date-btn" id="wdate-prev" aria-label="Предыдущий день">‹</button>
+        <input type="date" id="wdate" aria-label="Дата">
+        <button class="date-btn" id="wdate-next" aria-label="Следующий день">›</button>
+      </div>
       <button class="date-today hidden" id="wdate-today">Сегодня</button>
     </div>
     <div class="waiter-add">
@@ -585,6 +771,9 @@ function esc(s){
   return String(s==null?'':s).replace(/[&<>"']/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
+}
+function icon(name, cls){
+  return '<svg class="ico'+(cls?' '+cls:'')+'" aria-hidden="true"><use href="#ic-'+name+'"></use></svg>';
 }
 function phoneDigits(raw){
   let d=String(raw||'').replace(/\D/g,'');
@@ -859,7 +1048,7 @@ function renderWaiters(){
   if(renamingWaiterId && document.getElementById('waiter-rename-'+renamingWaiterId)) return;
   if(removingWaiterId && document.getElementById('waiter-remove-'+removingWaiterId)) return;
   if(!waiters.length){
-    wrap.innerHTML='<div class="empty-state">Официантов пока нет.<br>Добавьте имя выше — затем его можно будет назначить на стол.</div>';
+    wrap.innerHTML='<div class="empty-state">'+icon('hop','empty-ico')+'Официантов пока нет.<br>Добавьте имя выше — затем его можно будет назначить на стол.</div>';
     return;
   }
   const day=selectedDate;
@@ -882,14 +1071,14 @@ function renderWaiters(){
       head='<div class="waiter-head">'+
         '<input type="text" class="waiter-rename-input" id="waiter-rename-'+w.id+'" value="'+esc(val)+'" maxlength="40" autocomplete="off" oninput="renameDraft=this.value" onkeydown="waiterRenameKey(event,\''+w.id+'\')">'+
         '<div class="waiter-actions">'+
-        '<button class="btn-icon ok" type="button" title="Сохранить" aria-label="Сохранить" onclick="commitRenameWaiter(\''+w.id+'\')">✓</button>'+
-        '<button class="btn-icon" type="button" title="Отмена" aria-label="Отмена" onclick="cancelRenameWaiter()">✕</button>'+
+        '<button class="btn-icon ok" type="button" title="Сохранить" aria-label="Сохранить" onclick="commitRenameWaiter(\''+w.id+'\')">'+icon('check')+'</button>'+
+        '<button class="btn-icon" type="button" title="Отмена" aria-label="Отмена" onclick="cancelRenameWaiter()">'+icon('close')+'</button>'+
         '</div></div>';
     } else {
       head='<div class="waiter-head"><div class="waiter-name">'+esc(w.name)+'</div>'+
         '<div class="waiter-actions">'+
-        '<button class="btn-icon" type="button" title="Переименовать" aria-label="Переименовать" onclick="startRenameWaiter(\''+w.id+'\')">✎</button>'+
-        '<button class="btn-icon danger" type="button" title="Удалить" aria-label="Удалить" onclick="askRemoveWaiter(\''+w.id+'\')">✕</button>'+
+        '<button class="btn-icon" type="button" title="Переименовать" aria-label="Переименовать" onclick="startRenameWaiter(\''+w.id+'\')">'+icon('pencil')+'</button>'+
+        '<button class="btn-icon danger" type="button" title="Удалить" aria-label="Удалить" onclick="askRemoveWaiter(\''+w.id+'\')">'+icon('trash')+'</button>'+
         '</div></div>';
     }
     const remBox=isRem
@@ -1162,7 +1351,7 @@ function renderMap(){
       if(editMode){
         const un=document.createElement('span');
         un.className='unmerge-ind';
-        un.textContent='✂';
+        un.innerHTML=icon('scissors');
         un.title='Нажмите, чтобы разъединить столы';
         cellOf[bottomLeft.n].appendChild(un);
       }
@@ -1182,7 +1371,7 @@ let editMode=false, alignSnap=true, draggingNow=false;
 const SNAP_THRESHOLD=10, GRID_STEP=10;
 function updateAlignBtn(){
   const b=document.getElementById('btn-align-toggle'); if(!b) return;
-  b.textContent='🧲 Выравнивание: '+(alignSnap?'вкл':'выкл');
+  b.innerHTML=icon('magnet')+' Выравнивание: '+(alignSnap?'вкл':'выкл');
   b.classList.toggle('active', alignSnap);
   b.setAttribute('aria-pressed', alignSnap?'true':'false');
 }
@@ -1192,7 +1381,7 @@ function setEditMode(on){
   const eb=document.getElementById('btn-edit-plan');
   if(eb){
     eb.classList.toggle('active', editMode);
-    eb.textContent=editMode?'✓ Готово':'✏️ Расставить столы';
+    eb.innerHTML=editMode?icon('check')+' Готово':icon('plan')+' Расставить столы';
   }
   ['btn-align-toggle','btn-plan-reset','edit-hint'].forEach(function(id){
     const el=document.getElementById(id); if(el) el.classList.toggle('hidden', !editMode);
@@ -1564,7 +1753,7 @@ function renderBookings(){
   const wrap=document.getElementById('bookings-list');
   const list=bookings.filter(function(b){ return !b.archived; });
   openSwipeCard=null;
-  if(!list.length){ wrap.innerHTML='<div class="empty-state">Активных броней нет</div>'; return; }
+  if(!list.length){ wrap.innerHTML='<div class="empty-state">'+icon('hop','empty-ico')+'Активных броней нет</div>'; return; }
   list.sort(function(a,b){ return bTime(a)-bTime(b); });
   wrap.innerHTML='';
   list.forEach(function(b){
@@ -1578,7 +1767,7 @@ function renderBookings(){
     const cancelBtn=document.createElement('button');
     cancelBtn.type='button';
     cancelBtn.className='swipe-cancel';
-    cancelBtn.innerHTML='✕<br>Отменить';
+    cancelBtn.innerHTML=icon('close')+' Отменить';
     actions.appendChild(cancelBtn);
     const card=document.createElement('div');
     card.className='booking-card '+(st==='seated'?'seated':'');
@@ -1587,7 +1776,7 @@ function renderBookings(){
       (b.phone?' · '+esc(b.phone):'')+
       ' · <span class="status-pill '+pill+'">'+label+'</span></div></div>'+
       '<div class="time-badge">'+esc(b.time)+'</div>'+
-      '<div class="actions"><button class="btn-icon check '+(b.seated?'done':'')+'">✓</button></div>';
+      '<div class="actions"><button class="btn-icon check '+(b.seated?'done':'')+'">'+icon('check')+'</button></div>';
     card.querySelector('.check').addEventListener('click',function(e){
       e.stopPropagation(); toggleSeated(b.id);
     });
@@ -1608,7 +1797,7 @@ function renderBookings(){
 }
 function renderExpired(){
   const wrap=document.getElementById('expired-list');
-  if(!expired.length){ wrap.innerHTML='<div class="empty-state">Слетевших броней нет</div>'; return; }
+  if(!expired.length){ wrap.innerHTML='<div class="empty-state">'+icon('hop','empty-ico')+'Слетевших броней нет</div>'; return; }
   wrap.innerHTML='';
   expired.slice().reverse().forEach(function(b){
     const card=document.createElement('div');
@@ -1616,7 +1805,7 @@ function renderExpired(){
     card.style.borderLeftColor='var(--muted)';
     card.innerHTML='<div class="info"><div class="name">Стол '+b.table+' · '+esc(b.name||'Без имени')+
       '</div><div class="meta">'+esc(b.people)+' чел. · '+fmtDay(b.date)+' '+esc(b.time)+' · не пришли</div></div>'+
-      '<div class="actions"><button class="btn-icon">✕</button></div>';
+      '<div class="actions"><button class="btn-icon">'+icon('close')+'</button></div>';
     card.querySelector('.btn-icon').addEventListener('click',function(){
       hardDeleteExpired(b.id);
     });
@@ -1701,7 +1890,7 @@ function updateMoveBanner(){
   const b=document.getElementById('move-banner'); if(!b) return;
   if(moveState){
     const txt=document.getElementById('move-banner-text');
-    if(txt) txt.textContent='🔁 Пересадить со стола '+moveState.from+' ('+fmtDay(moveState.day)+'): нажмите на подсвеченный свободный стол';
+    if(txt) txt.innerHTML=icon('swap')+' Пересадить со стола '+moveState.from+' ('+fmtDay(moveState.day)+'): нажмите на подсвеченный свободный стол';
     b.classList.remove('hidden');
   } else {
     b.classList.add('hidden');
@@ -1896,8 +2085,8 @@ function openTableDetail(num, dateStr){
   }
 
   if(!active.length){
-    html+='<div class="empty-state">'+(walkin?'Гости сидят (без брони)':(isGroup?'Столы свободны':'Стол свободен'))+'</div>'+
-      '<button class="btn-primary" type="button" onclick="openNewBooking('+nums[0]+',\''+day+'\','+totalCap+')">＋ Новая бронь</button>';
+    html+='<div class="empty-state">'+icon('hop','empty-ico')+(walkin?'Гости сидят (без брони)':(isGroup?'Столы свободны':'Стол свободен'))+'</div>'+
+      '<button class="btn-primary" type="button" onclick="openNewBooking('+nums[0]+',\''+day+'\','+totalCap+')">'+icon('plus')+' Новая бронь</button>';
   } else {
     active.sort(function(a,b){ return bTime(a)-bTime(b); });
     active.forEach(function(b){
@@ -1912,35 +2101,35 @@ function openTableDetail(num, dateStr){
       }
       if(b.phone && phoneDigits(b.phone).length>=10){
         html+='<div class="contact-btns">'+
-          '<a class="btn-contact call" href="'+esc(phoneHref(b.phone))+'">📞 Позвонить</a>'+
-          '<a class="btn-contact wa" href="'+esc(waHref(b))+'" target="_blank" rel="noopener">WhatsApp</a>'+
+          '<a class="btn-contact call" href="'+esc(phoneHref(b.phone))+'">'+icon('phone')+' Позвонить</a>'+
+          '<a class="btn-contact wa" href="'+esc(waHref(b))+'" target="_blank" rel="noopener">'+icon('whatsapp')+' WhatsApp</a>'+
           '</div>';
       }
       html+='<button class="btn-primary" type="button" style="background:'+(b.seated?'var(--green-dim)':'var(--red)')+';'+(b.seated?'color:var(--leave-text);':'')+'margin-top:10px" '+
         'onclick="toggleSeated(\''+b.id+'\');closeOverlay(\'overlay-detail\')">'+
-        (b.seated?'✓ Гости сидят (снять)':'✓ Гости пришли')+'</button>'+
-        '<button class="btn-secondary" type="button" onclick="openEditBooking(\''+b.id+'\')">✎ Редактировать</button>'+
-        '<button class="btn-danger" type="button" onclick="deleteBooking(\''+b.id+'\');closeOverlay(\'overlay-detail\')">Отменить бронь</button>'+
+        (b.seated?icon('exit')+' Гости сидят (снять)':icon('check')+' Гости пришли')+'</button>'+
+        '<button class="btn-secondary" type="button" onclick="openEditBooking(\''+b.id+'\')">'+icon('pencil')+' Редактировать</button>'+
+        '<button class="btn-danger" type="button" onclick="deleteBooking(\''+b.id+'\');closeOverlay(\'overlay-detail\')">'+icon('trash')+' Отменить бронь</button>'+
         '</div>';
     });
     if(walkin){
       html+='<div class="detail-card" style="font-weight:700;font-size:15px">Гости сидят без брони</div>';
     }
-    html+='<button class="btn-secondary" type="button" onclick="openNewBooking('+nums[0]+',\''+day+'\','+totalCap+')">＋ Ещё бронь</button>';
+    html+='<button class="btn-secondary" type="button" onclick="openNewBooking('+nums[0]+',\''+day+'\','+totalCap+')">'+icon('plus')+' Ещё бронь</button>';
   }
   const busyNums=nums.filter(function(n){
     return walkinNums.indexOf(n)>=0 || active.some(function(b){ return b.table===n; });
   });
   busyNums.forEach(function(n){
-    const label=isGroup?'🔁 Пересадить со стола '+n:'🔁 Пересадить за другой стол';
+    const label=isGroup?icon('swap')+' Пересадить со стола '+n:icon('swap')+' Пересадить за другой стол';
     html+='<button class="btn-secondary" type="button" onclick="openMoveTable('+n+',\''+day+'\')">'+label+'</button>';
   });
   if(walkin){
     const leaveClick=isGroup?'groupWalkinLeave(\''+numsCsv+'\',\''+day+'\')':'walkinLeave('+num+',\''+day+'\')';
-    html+='<button class="btn-primary btn-leave" type="button" onclick="'+leaveClick+'">✓ Гости ушли</button>';
+    html+='<button class="btn-primary btn-leave" type="button" onclick="'+leaveClick+'">'+icon('exit')+' Гости ушли</button>';
   } else {
     const sitClick=isGroup?'groupWalkinSit(\''+numsCsv+'\',\''+day+'\')':'walkinSit('+num+',\''+day+'\')';
-    html+='<button class="btn-secondary" type="button" onclick="'+sitClick+'">Гости сели без брони</button>';
+    html+='<button class="btn-secondary" type="button" onclick="'+sitClick+'">'+icon('chair')+' Гости сели без брони</button>';
   }
   content.innerHTML=html;
   document.getElementById('overlay-detail').classList.add('open');
@@ -2137,7 +2326,7 @@ async function syncPushState(force){
 function handlePushGone(){
   setPushState(null); lastPushSig='';
   updateBellBtn();
-  if(notificationsEnabled()) showToast('Push-подписка истекла — нажмите 🔔, чтобы включить заново', null, null, 6000);
+  if(notificationsEnabled()) showToast('Push-подписка истекла — нажмите на колокольчик, чтобы включить заново', null, null, 6000);
 }
 function swReady(timeoutMs){
   return new Promise(function(resolve){
@@ -2202,7 +2391,7 @@ function updateBellBtn(){
   b.classList.toggle('hidden', !has);
   const on=notificationsEnabled();
   const push=on && pushActive();
-  b.textContent=on?'🔔':'🔕';
+  b.innerHTML=on?icon('bell'):icon('bell-off');
   b.classList.toggle('on',on);
   const t=on
     ? (push?'Push-уведомления включены (приходят даже при закрытом приложении)':'Уведомления о бронях включены (пока приложение открыто)')
@@ -2679,11 +2868,11 @@ function renderSyncModal(){
   if(!sync){
     box.innerHTML=
       '<p class="sync-info">Включите синхронизацию, чтобы <b>брони, гости без брони, официанты и схема зала</b> были общими на всех ваших устройствах. Данные хранятся в облаке под секретным кодом и доступны только тем, у кого есть этот код.</p>'+
-      '<button class="btn-primary" id="btn-sync-create" type="button">＋ Создать общий зал</button>'+
+      '<button class="btn-primary" id="btn-sync-create" type="button">'+icon('plus')+' Создать общий зал</button>'+
       '<p class="sync-info" style="margin-top:10px">На первом устройстве нажмите «Создать общий зал» — данные этого устройства станут общими. На остальных устройствах введите код или откройте ссылку.</p>'+
       '<div class="sync-section-title">Подключиться по коду</div>'+
       '<div class="sync-join"><input type="text" id="sync-key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="btn-sync-join" type="button">Подключиться</button></div>'+
-      '<p class="sync-info" style="margin-top:10px">⚠️ Не передавайте код посторонним: любой, у кого он есть, сможет видеть и менять брони (включая имена и телефоны гостей).</p>';
+      '<p class="sync-info warn">'+icon('warning')+'<span>Не передавайте код посторонним: любой, у кого он есть, сможет видеть и менять брони (включая имена и телефоны гостей).</span></p>';
     const inp=document.getElementById('sync-key-input');
     if(pendingHallKey){ inp.value=pendingHallKey; pendingHallKey=''; }
     document.getElementById('btn-sync-create').addEventListener('click',function(){ createHall(); });
@@ -2704,12 +2893,12 @@ function renderSyncModal(){
     '<div class="sync-row"><button class="btn-secondary" id="btn-sync-copy-code" type="button">Скопировать код</button><button class="btn-secondary" id="btn-sync-copy-link" type="button">Скопировать ссылку</button></div>'+
     '<div class="sync-section-title">Ссылка для подключения</div>'+
     '<div class="sync-link" id="sync-link">'+esc(hallShareLink())+'</div>'+
-    '<p class="sync-info">Откройте эту ссылку или введите код на другом устройстве в разделе «Общий доступ» (кнопка 🔄 вверху). Изменения передаются автоматически в течение нескольких секунд.</p>'+
+    '<p class="sync-info">Откройте эту ссылку или введите код на другом устройстве в разделе «Общий доступ» (кнопка синхронизации вверху). Изменения передаются автоматически в течение нескольких секунд.</p>'+
     '<button class="btn-secondary" id="btn-sync-now" type="button">Синхронизировать сейчас</button>'+
     '<div class="sync-section-title">Подключить другое устройство</div>'+
     '<div class="sync-join"><input type="text" id="sync-key-input" placeholder="Код другого зала" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="btn-sync-join" type="button">Перейти</button></div>'+
     '<button class="btn-danger" id="btn-sync-off" type="button">Отключить на этом устройстве</button>'+
-    '<p class="sync-info" style="margin-top:10px">⚠️ Не передавайте код посторонним: любой, у кого он есть, сможет видеть и менять брони (включая имена и телефоны гостей).</p>';
+    '<p class="sync-info warn">'+icon('warning')+'<span>Не передавайте код посторонним: любой, у кого он есть, сможет видеть и менять брони (включая имена и телефоны гостей).</span></p>';
   document.getElementById('btn-sync-copy-code').addEventListener('click',function(){ copyText(sync.key,'Код скопирован'); });
   document.getElementById('btn-sync-copy-link').addEventListener('click',function(){ copyText(hallShareLink(),'Ссылка скопирована'); });
   document.getElementById('btn-sync-now').addEventListener('click',function(){
@@ -2761,10 +2950,10 @@ let currentTheme='dark';
 function applyTheme(theme){
   document.documentElement.dataset.theme=theme;
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.setAttribute('content', theme==='light' ? '#f1f2f7' : '#12121a');
+  if(meta) meta.setAttribute('content', theme==='light' ? '#f2e6d1' : '#130c09');
   const b=document.getElementById('btn-theme');
   if(b){
-    b.textContent=theme==='light'?'🌙':'☀️';
+    b.innerHTML=icon(theme==='light'?'moon':'sun');
     const t=theme==='light'?'Тёмная тема':'Светлая тема';
     b.title=t; b.setAttribute('aria-label',t);
   }

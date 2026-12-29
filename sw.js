@@ -1,9 +1,11 @@
-/* Service worker приложения «Брони столов»: офлайн-кеш и уведомления */
-const CACHE = 'hmelburg-tables-v2';
+/* Service worker приложения «Хмельбург · Брони столов»: офлайн-кеш и уведомления */
+const CACHE = 'hmelburg-tables-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './logo.png',
+  './logo-gold.png',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
@@ -74,7 +76,7 @@ self.addEventListener('notificationclick', function (event) {
 self.addEventListener('push', function (event) {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-  const title = data.title || 'Брони столов';
+  const title = data.title || 'Хмельбург · Брони столов';
   const opts = {
     body: data.body || '',
     icon: './icon-192.png',
